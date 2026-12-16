@@ -11,7 +11,7 @@
 <meta name="apple-mobile-web-app-title" content="常用分類">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="theme-color" content="#0a2540">
-<meta name="claude:search" content="三層式常用內容分類工具，類似 Excel 點儲存格連結到下一張工作表。每層有 2×20 共 40 格，可在編輯模式輸入文字，關閉編輯後點格子進入下一層，最多三層，非編輯模式下點任何格子都會複製其內容。頂端固定功能列顯示目前層數、路徑與首層、上一層、下一層按鈕。">
+<meta name="claude:search" content="首頁為 2×8 淡藍色按鈕的功能區，含離開按鈕，點「生活紀錄」進入三層式常用內容分類工具，類似 Excel 點儲存格連結到下一張工作表。每層有 2×20 共 40 格，可在編輯模式輸入文字，關閉編輯後點格子進入下一層，最多三層，非編輯模式下點任何格子都會複製其內容。頂端固定功能列顯示目前層數、路徑與首層、上一層、下一層按鈕。">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@300;400;600;700&family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">
 <style>
@@ -26,22 +26,48 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--pink);outline-o
 </head>
 <body>
 <style>
+#menu{min-height:100vh;min-height:100dvh;display:flex;flex-direction:column}
+#mbar{position:sticky;top:0;z-index:10;background:var(--sea);color:#fff;padding:env(safe-area-inset-top) max(16px,env(safe-area-inset-right)) 0 max(16px,env(safe-area-inset-left));box-shadow:0 2px 12px #0004}
+#mbar .in{display:flex;align-items:center;gap:12px;padding:12px 0}
+#mbar h1{margin:0;font:600 26px/1.1 "Hanken Grotesk","Noto Sans TC",sans-serif;flex:1}
+#quit{min-height:44px;padding:0 18px;border:0;border-radius:8px;background:var(--pink);color:#fff;font-weight:600;cursor:pointer}
+#mgrid{flex:1;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:repeat(8,minmax(56px,1fr));gap:10px;padding:12px max(12px,env(safe-area-inset-right)) max(12px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left))}
+#mgrid button{border:1px solid #a9d3f5;border-radius:12px;background:#dceeff;color:#0a2540;font-size:18px;font-weight:600;cursor:pointer;box-shadow:0 2px 0 #a9d3f5;padding:8px}
+#mgrid button:hover{background:#c9e5ff}
+#mgrid button:active{transform:translateY(2px);box-shadow:none}
+#bye{position:fixed;inset:0;z-index:50;background:var(--sea);color:#fff;display:none;place-items:center;text-align:center;padding:24px}
+#bye.show{display:grid}
+#bye p{margin:0 0 16px;color:var(--sky)}
+#bye button{min-height:44px;padding:0 18px;border:1px solid #ffffff60;border-radius:8px;background:#ffffff14;color:#fff;cursor:pointer}
+[hidden]{display:none!important}
+</style>
+<section id="menu">
+  <header id="mbar"><div class="in"><h1>功能區</h1><button id="quit">離開</button></div></header>
+  <div id="mgrid"></div>
+</section>
+<div id="bye"><div><h2>已離開</h2><p>此瀏覽器不允許網頁自行關閉，請直接關閉分頁，或從主畫面 App 往上滑關閉。</p><button id="reopen">回功能區</button></div></div>
+
+<div id="tool" hidden>
+<style>
 #bar{position:sticky;top:0;z-index:10;background:var(--sea);color:#fff;box-shadow:0 2px 12px #0004}
 #bar{padding-top:env(safe-area-inset-top)}
-#bar .in{max-width:1240px;margin:auto;padding:12px max(16px,env(safe-area-inset-right)) 12px max(16px,env(safe-area-inset-left));display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center}
+#bar .in{padding:12px max(16px,env(safe-area-inset-right)) 12px max(16px,env(safe-area-inset-left));display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center}
 #lvl{font-size:15px;color:var(--sky);white-space:nowrap}
 #lvl b{font:300 40px/1 "Hanken Grotesk";color:#fff;margin:0 4px;vertical-align:-6px}
 #nav{display:flex;gap:6px;flex-wrap:wrap}
 #nav button,#tools button{min-height:44px;padding:0 14px;border:1px solid #ffffff40;background:#ffffff14;color:#fff;border-radius:8px;cursor:pointer}
 #nav button:hover:not(:disabled),#tools button:hover{background:#ffffff2a}
 #nav button:disabled{opacity:.35;cursor:default}
-#edit{display:flex;align-items:center;gap:8px;min-height:44px;padding:0 14px;border-radius:8px;background:#ffffff14;cursor:pointer;user-select:none}
-#edit input{width:22px;height:22px;accent-color:var(--pink);margin:0}
+.chk{display:flex;align-items:center;gap:8px;min-height:44px;padding:0 14px;border-radius:8px;background:#ffffff14;cursor:pointer;user-select:none}
+.chk input{width:22px;height:22px;accent-color:var(--pink);margin:0}
 #edit.on{background:var(--pink);color:#fff}
+#two.on{background:#ffffff30}
+#opts{display:flex;gap:6px;flex-wrap:wrap}
+#back{min-height:44px;padding:0 14px;border:0;border-radius:8px;background:var(--sky);color:var(--sea);font-weight:600;cursor:pointer}
 #tools{display:flex;gap:6px;margin-left:auto;flex-wrap:wrap}
 #q{min-height:44px;width:12em;border-radius:8px;border:1px solid #ffffff40;background:#ffffff10;color:#fff;padding:0 12px;font-size:16px}
 #q::placeholder{color:#ffffff90}
-#crumb{max-width:1240px;margin:auto;padding:0 16px 10px;display:flex;flex-wrap:wrap;gap:4px;align-items:center;font-size:14px;color:var(--sky)}
+#crumb{padding:0 max(16px,env(safe-area-inset-right)) 10px max(16px,env(safe-area-inset-left));display:flex;flex-wrap:wrap;gap:4px;align-items:center;font-size:14px;color:var(--sky)}
 #crumb button{background:none;border:0;color:var(--sky);cursor:pointer;padding:4px 6px;border-radius:6px}
 #crumb button:hover{background:#ffffff1a;color:#fff}
 #crumb .cur{color:#fff;font-weight:600}
@@ -54,7 +80,11 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--pink);outline-o
       <button id="up">上一層</button>
       <button id="down">下一層</button>
     </div>
-    <label id="edit"><input type="checkbox" id="em"> 編輯模式</label>
+    <div id="opts">
+      <label id="edit" class="chk"><input type="checkbox" id="em"> 編輯模式</label>
+      <label id="two" class="chk"><input type="checkbox" id="tw"> 一排2筆</label>
+      <button id="back">回功能區</button>
+    </div>
     <div id="tools">
       <input id="q" type="search" placeholder="搜尋全部內容…">
       <button id="exp">匯出</button>
@@ -65,7 +95,20 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--pink);outline-o
 </header>
 
 <style>
-main{max-width:1240px;margin:auto;padding:20px 16px 60px}
+main{padding:20px max(16px,env(safe-area-inset-right)) 60px max(16px,env(safe-area-inset-left))}
+#grid.one{grid-template-columns:minmax(0,1fr)}
+/* 各層顏色：功能區淡藍、第1層淡橘、第2層淡綠、第3層淡黃 */
+#grid[data-lv="1"]{--c:#ffe3c7;--cd:#f6c99b}
+#grid[data-lv="2"]{--c:#d8f3d6;--cd:#a9dca5}
+#grid[data-lv="3"]{--c:#fff6c2;--cd:#ecd97a}
+#grid .cell{background:var(--c);border-color:var(--cd);box-shadow:0 2px 0 var(--cd)}
+#grid .cell .no{background:var(--cd);color:#3a2a10;border-right-color:var(--cd)}
+#grid .cell button,#grid .cell input{color:#1d2430;background:transparent}
+#grid .cell button:hover{background:#ffffff70}
+#grid .cell.empty button{color:#7a7468}
+#grid .cell input{background:#ffffffa0}
+#grid .cell button .go{color:#5a5040}
+#lvn[data-lv="1"]{color:#ffc58f}#lvn[data-lv="2"]{color:#a9e6a4}#lvn[data-lv="3"]{color:#ffe680}
 #hint{margin:0 0 14px;color:var(--mute);font-size:15px}
 #hint strong{color:var(--pink)}
 #grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 12px;counter-reset:n}
@@ -88,13 +131,14 @@ main{max-width:1240px;margin:auto;padding:20px 16px 60px}
 #res small{color:var(--mute)}
 #toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%) translateY(20px);background:var(--sea);color:#fff;padding:10px 18px;border-radius:99px;opacity:0;transition:.25s;pointer-events:none;z-index:30;border:1px solid var(--sky)}
 #toast.show{opacity:1;transform:translateX(-50%)}
-@media(max-width:560px){#grid{grid-template-columns:minmax(0,1fr)}#tools{margin-left:0}#q{width:100%;flex:1 1 100%}#lvl b{font-size:32px}}
+@media(max-width:560px){.cell .no{width:46px;font-size:11px}#tools{margin-left:0}#q{width:100%;flex:1 1 100%}#lvl b{font-size:32px}}
 </style>
 <main>
   <p id="hint"></p>
   <div id="res"></div>
   <div id="grid"></div>
 </main>
+</div>
 <div id="toast"></div>
 
 <style>
@@ -146,6 +190,7 @@ function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('show');cl
 function render(hit){
   const lv=path.length+1;
   $('#lvn').textContent=lv;
+  $('#lvn').dataset.lv=lv;$('#grid').dataset.lv=lv;
   $('#home').disabled=!path.length;
   $('#up').disabled=!path.length;
   const nx=last[pk(path)];
@@ -196,12 +241,30 @@ $('#grid').addEventListener('keydown',e=>{
   (all[i+(e.shiftKey?-1:1)]||e.target).focus();e.preventDefault();
 });
 $('#em').addEventListener('change',()=>render());
+
+// 一排2筆：打勾 = 每排 2 筆，不打勾 = 每排 1 筆（寬度皆占滿螢幕）
+const TWO='threeLevelCats.two';
+let two=true;try{two=localStorage.getItem(TWO)!=='0'}catch(e){}
+function applyTwo(){$('#tw').checked=two;$('#grid').classList.toggle('one',!two);$('#two').classList.toggle('on',two)}
+$('#tw').addEventListener('change',e=>{two=e.target.checked;try{localStorage.setItem(TWO,two?'1':'0')}catch(x){}applyTwo()});
+applyTwo();
+
+// 功能區（新首頁）2x8
+const MENU=['生活紀錄','','','','','','','','','','','','','','',''];
+const acts={0:()=>show('tool')};
+$('#mgrid').innerHTML=MENU.map((t,i)=>'<button data-m="'+i+'" aria-label="'+(t?esc(t):'功能 '+(i+1)+'（未設定）')+'">'+esc(t)+'</button>').join('');
+$('#mgrid').addEventListener('click',e=>{const b=e.target.closest('button');if(b&&acts[b.dataset.m])acts[b.dataset.m]()});
+let view='menu';
+function show(v){view=v;$('#menu').hidden=v!=='menu';$('#tool').hidden=v!=='tool';if(v==='tool')render();scrollTo(0,0)}
+$('#back').addEventListener('click',()=>{$('#em').checked=false;show('menu')});
+$('#quit').addEventListener('click',()=>{try{window.close()}catch(e){}setTimeout(()=>{if(!window.closed)$('#bye').classList.add('show')},300)});
+$('#reopen').addEventListener('click',()=>$('#bye').classList.remove('show'));
 $('#home').addEventListener('click',()=>go([]));
 $('#up').addEventListener('click',()=>{const id=path[path.length-1];go(path.slice(0,-1),id)});
 $('#down').addEventListener('click',()=>{const nx=last[pk(path)];if(nx)go([...path,nx])});
 $('#crumb').addEventListener('click',e=>{const b=e.target.closest('button');if(b)go(path.slice(0,+b.dataset.c))});
 document.addEventListener('keydown',e=>{
-  if(e.target.matches('input,textarea'))return;
+  if(e.target.matches('input,textarea')||view!=='tool')return;
   if(e.key==='Backspace'&&path.length){e.preventDefault();$('#up').click()}
   if(e.key==='e'){$('#em').checked=!$('#em').checked;render()}
 });
@@ -234,7 +297,7 @@ $('#imp').addEventListener('click',()=>open('匯入資料','貼上先前匯出�
 ]));
 dlg.addEventListener('click',e=>{if(e.target===dlg)close()});
 
-render();
+show('menu');
 }
 </script>
 </body>
