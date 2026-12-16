@@ -208,10 +208,10 @@ function render(hit){
   for(let r=1;r<=ROWS;r++)for(let c=1;c<=COLS;c++){
     const id=r+'-'+c,k=child(id),v=data[k]||'';
     const no='<span class="no">('+r+','+c+')</span>';
-    if(edit()) cells.push('<div class="cell'+(hit===id?' hit':'')+'">'+no+'<input data-id="'+id+'" value="'+esc(v)+'" placeholder="輸入文字或數字" maxlength="200"></div>');
+    if(edit()) cells.push('<div class="cell'+(hit===id?' hit':'')+'">'+no+'<input data-id="'+id+'" value="'+esc(v)+'" maxlength="200"></div>');
     else{
       const n=lv<MAX&&v?kids(k):0;
-      cells.push('<div class="cell'+(v?'':' empty')+(hit===id?' hit':'')+'">'+no+'<button data-id="'+id+'"'+(v?'':' tabindex="-1"')+'><span class="t">'+(v?esc(v):'（空白）')+'</span>'+(n?'<span class="k">'+n+'</span>':'')+(v&&lv<MAX?'<span class="go">›</span>':'')+'</button></div>');
+      cells.push('<div class="cell'+(v?'':' empty')+(hit===id?' hit':'')+'">'+no+'<button data-id="'+id+'"'+(v?'':' tabindex="-1"')+'><span class="t">'+(v?esc(v):'')+'</span>'+(n?'<span class="k">'+n+'</span>':'')+(v&&lv<MAX?'<span class="go">›</span>':'')+'</button></div>');
     }
   }
   $('#grid').innerHTML=cells.join('');
