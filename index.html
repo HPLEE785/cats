@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>三層常用內容分類</title>
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="常用分類">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#0a2540">
+<meta name="claude:search" content="三層式常用內容分類工具，類似 Excel 點儲存格連結到下一張工作表。每層有 2×20 共 40 格，可在編輯模式輸入文字，關閉編輯後點格子進入下一層，最多三層，非編輯模式下點任何格子都會複製其內容。頂端固定功能列顯示目前層數、路徑與首層、上一層、下一層按鈕。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@300;400;600;700&family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--sea:#0a2540;--sky:#8fd3ff;--pink:#ff5c8a;--bg:light-dark(#eef3f8,#06182b);--card:light-dark(#fff,#0f2f4f);--ink:light-dark(#0a2540,#e8f2fb);--mute:light-dark(#5a6b80,#93a9bf);--line:light-dark(#d3dde8,#1d4266)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Hanken Grotesk","Noto Sans TC",system-ui,sans-serif;overflow-x:clip}
+button,input{font:inherit}
+button:focus-visible,input:focus-visible{outline:3px solid var(--pink);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+#bar{position:sticky;top:0;z-index:10;background:var(--sea);color:#fff;box-shadow:0 2px 12px #0004}
+#bar{padding-top:env(safe-area-inset-top)}
+#bar .in{max-width:1240px;margin:auto;padding:12px max(16px,env(safe-area-inset-right)) 12px max(16px,env(safe-area-inset-left));display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center}
+#lvl{font-size:15px;color:var(--sky);white-space:nowrap}
+#lvl b{font:300 40px/1 "Hanken Grotesk";color:#fff;margin:0 4px;vertical-align:-6px}
+#nav{display:flex;gap:6px;flex-wrap:wrap}
+#nav button,#tools button{min-height:44px;padding:0 14px;border:1px solid #ffffff40;background:#ffffff14;color:#fff;border-radius:8px;cursor:pointer}
+#nav button:hover:not(:disabled),#tools button:hover{background:#ffffff2a}
+#nav button:disabled{opacity:.35;cursor:default}
+#edit{display:flex;align-items:center;gap:8px;min-height:44px;padding:0 14px;border-radius:8px;background:#ffffff14;cursor:pointer;user-select:none}
+#edit input{width:22px;height:22px;accent-color:var(--pink);margin:0}
+#edit.on{background:var(--pink);color:#fff}
+#tools{display:flex;gap:6px;margin-left:auto;flex-wrap:wrap}
+#q{min-height:44px;width:12em;border-radius:8px;border:1px solid #ffffff40;background:#ffffff10;color:#fff;padding:0 12px;font-size:16px}
+#q::placeholder{color:#ffffff90}
+#crumb{max-width:1240px;margin:auto;padding:0 16px 10px;display:flex;flex-wrap:wrap;gap:4px;align-items:center;font-size:14px;color:var(--sky)}
+#crumb button{background:none;border:0;color:var(--sky);cursor:pointer;padding:4px 6px;border-radius:6px}
+#crumb button:hover{background:#ffffff1a;color:#fff}
+#crumb .cur{color:#fff;font-weight:600}
+</style>
+<header id="bar">
+  <div class="in">
+    <div id="lvl">目前在第<b id="lvn">1</b>層</div>
+    <div id="nav">
+      <button id="home">首層</button>
+      <button id="up">上一層</button>
+      <button id="down">下一層</button>
+    </div>
+    <label id="edit"><input type="checkbox" id="em"> 編輯模式</label>
+    <div id="tools">
+      <input id="q" type="search" placeholder="搜尋全部內容…">
+      <button id="exp">匯出</button>
+      <button id="imp">匯入</button>
+    </div>
+  </div>
+  <nav id="crumb"></nav>
+</header>
+
+<style>
+main{max-width:1240px;margin:auto;padding:20px 16px 60px}
+#hint{margin:0 0 14px;color:var(--mute);font-size:15px}
+#hint strong{color:var(--pink)}
+#grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 12px;counter-reset:n}
+.cell{display:flex;align-items:stretch;background:var(--card);border:1px solid var(--line);border-radius:10px;overflow:hidden;min-height:52px}
+.cell .no{flex:none;width:58px;display:grid;place-items:center;font-size:12px;color:var(--mute);border-right:1px solid var(--line);background:light-dark(#f5f8fb,#0b2742)}
+.cell button{flex:1;text-align:left;border:0;background:none;color:var(--ink);padding:8px 12px;cursor:pointer;display:flex;align-items:center;gap:8px;font-size:16px}
+.cell button:hover{background:light-dark(#e6f4ff,#163d63)}
+.cell button .t{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cell button .k{flex:none;font-size:12px;background:var(--sky);color:var(--sea);border-radius:99px;padding:1px 8px;font-weight:600}
+.cell button .go{flex:none;color:var(--mute)}
+.cell.empty button{color:var(--mute);font-style:italic;cursor:default}
+.cell.empty button:hover{background:none}
+.cell input{flex:1;border:0;background:light-dark(#fff8fa,#2a1830);color:var(--ink);padding:8px 12px;font-size:16px;outline:none}
+.cell input:focus{box-shadow:inset 0 0 0 2px var(--pink)}
+.cell.hit{box-shadow:0 0 0 3px var(--pink)}
+#res{display:none;margin:0 0 16px;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:8px}
+#res.show{display:block}
+#res button{display:block;width:100%;text-align:left;background:none;border:0;color:var(--ink);padding:10px;border-radius:6px;cursor:pointer;font-size:15px}
+#res button:hover{background:light-dark(#e6f4ff,#163d63)}
+#res small{color:var(--mute)}
+#toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%) translateY(20px);background:var(--sea);color:#fff;padding:10px 18px;border-radius:99px;opacity:0;transition:.25s;pointer-events:none;z-index:30;border:1px solid var(--sky)}
+#toast.show{opacity:1;transform:translateX(-50%)}
+@media(max-width:560px){#grid{grid-template-columns:minmax(0,1fr)}#tools{margin-left:0}#q{width:100%;flex:1 1 100%}#lvl b{font-size:32px}}
+</style>
+<main>
+  <p id="hint"></p>
+  <div id="res"></div>
+  <div id="grid"></div>
+</main>
+<div id="toast"></div>
+
+<style>
+#dlg{position:fixed;inset:0;background:#0009;display:none;place-items:center;z-index:40;padding:16px}
+#dlg.show{display:grid}
+#dlg .box{background:var(--card);color:var(--ink);border-radius:14px;padding:20px;width:min(640px,100%)}
+#dlg h2{margin:0 0 8px;font-size:22px}
+#dlg p{margin:0 0 10px;color:var(--mute);font-size:14px}
+#dlg textarea{width:100%;height:240px;font:13px/1.4 ui-monospace,monospace;border:1px solid var(--line);border-radius:8px;padding:10px;background:var(--bg);color:var(--ink)}
+#dlg .row{display:flex;gap:8px;justify-content:flex-end;margin-top:12px;flex-wrap:wrap}
+#dlg .row button{min-height:44px;padding:0 16px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer}
+#dlg .row .pri{background:var(--pink);border-color:var(--pink);color:#fff}
+</style>
+<div id="dlg"><div class="box">
+  <h2 id="dt"></h2><p id="dp"></p>
+  <textarea id="dx"></textarea>
+  <div class="row" id="dr"></div>
+</div></div>
+
+<script>
+{
+const ROWS=20,COLS=2,MAX=3,KEY='threeLevelCats.v1';
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+// 資料：key 為路徑，如 "1-1"、"1-1/2-1"、"1-1/2-1/3-2"（列-欄）
+let data={},path=[],last={};
+const sample={
+ "1-1":"車號管理","1-2":"股票管理","2-1":"薪資管理","2-2":"常用網址",
+ "1-1/1-1":"我家的車","1-1/1-2":"公司的車","1-1/2-1":"朋友的車",
+ "1-1/1-1/1-1":"ABC-1234 白色 Toyota","1-1/1-1/1-2":"XYZ-5678 機車",
+ "1-1/1-2/1-1":"RAA-0001 業務車","1-1/1-2/1-2":"RAA-0002 貨車",
+ "1-2/1-1":"持股清單","1-2/1-2":"觀察名單",
+ "1-2/1-1/1-1":"2330 台積電","1-2/1-1/1-2":"2317 鴻海",
+ "2-1/1-1":"發薪日","2-1/1-1/1-1":"每月 5 日"
+};
+let isSample=false;
+try{const s=localStorage.getItem(KEY);if(s){const o=JSON.parse(s);data=o.data||{};last=o.last||{}}else{data={...sample};isSample=true}}catch(e){data={...sample};isSample=true}
+const save=()=>{isSample=false;try{localStorage.setItem(KEY,JSON.stringify({data,last}))}catch(e){}};
+
+const pk=p=>p.join('/');
+const child=(id)=>path.length?pk(path)+'/'+id:id;
+const kids=k=>{const pre=k+'/';let n=0;for(const x in data)if(x.startsWith(pre)&&x.slice(pre.length).indexOf('/')<0&&data[x])n++;return n};
+const edit=()=>$('#em').checked;
+
+let tt;
+function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('show');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('show'),1600)}
+
+function render(hit){
+  const lv=path.length+1;
+  $('#lvn').textContent=lv;
+  $('#home').disabled=!path.length;
+  $('#up').disabled=!path.length;
+  const nx=last[pk(path)];
+  $('#down').disabled=lv>=MAX||!nx||!data[child(nx)];
+  $('#down').title=nx&&data[child(nx)]?'進入「'+data[child(nx)]+'」':'';
+  $('#edit').classList.toggle('on',edit());
+  // 路徑
+  let h='<button data-c="0">首層</button>';
+  path.forEach((_,i)=>{const k=pk(path.slice(0,i+1));h+='<span>›</span><button data-c="'+(i+1)+'"'+(i===path.length-1?' class="cur"':'')+'>'+esc(data[k]||'('+path[i]+')')+'</button>'});
+  $('#crumb').innerHTML=h;
+  $('#hint').innerHTML=edit()
+   ?'<strong>編輯中</strong>：直接在格子裡輸入，會自動儲存。取消勾選「編輯模式」即可點格子進入下一層。'
+   :(lv<MAX?'點格子會<strong>複製內容</strong>到剪貼簿，並進入第 '+(lv+1)+' 層。藍色數字是下一層已填的項目數。':'第 3 層為最底層：點格子即<strong>複製內容</strong>到剪貼簿。')+(lv===1&&isSample?' 目前為範例內容，可直接改掉。':'');
+  const cells=[];
+  for(let r=1;r<=ROWS;r++)for(let c=1;c<=COLS;c++){
+    const id=r+'-'+c,k=child(id),v=data[k]||'';
+    const no='<span class="no">('+r+','+c+')</span>';
+    if(edit()) cells.push('<div class="cell'+(hit===id?' hit':'')+'">'+no+'<input data-id="'+id+'" value="'+esc(v)+'" placeholder="輸入文字或數字" maxlength="200"></div>');
+    else{
+      const n=lv<MAX&&v?kids(k):0;
+      cells.push('<div class="cell'+(v?'':' empty')+(hit===id?' hit':'')+'">'+no+'<button data-id="'+id+'"'+(v?'':' tabindex="-1"')+'><span class="t">'+(v?esc(v):'（空白）')+'</span>'+(n?'<span class="k">'+n+'</span>':'')+(v&&lv<MAX?'<span class="go">›</span>':'')+'</button></div>');
+    }
+  }
+  $('#grid').innerHTML=cells.join('');
+  if(hit){const e=document.querySelector('.hit');e&&e.scrollIntoView({block:'center'})}
+}
+
+function go(p,hit){path=p;$('#q').value='';$('#res').classList.remove('show');render(hit);if(!hit)scrollTo(0,0)}
+
+$('#grid').addEventListener('click',e=>{
+  const b=e.target.closest('button[data-id]');if(!b||edit())return;
+  const id=b.dataset.id,k=child(id),v=data[k];
+  if(!v)return;
+  // 非編輯模式：任何按鈕都先把內容複製到剪貼簿
+  if(navigator.clipboard)navigator.clipboard.writeText(v).catch(()=>{});
+  // 第 1、2 層再進入下一層
+  if(path.length+1<MAX){last[pk(path)]=id;save();go([...path,id])}
+});
+$('#grid').addEventListener('input',e=>{
+  const i=e.target.closest('input[data-id]');if(!i)return;
+  const k=child(i.dataset.id),v=i.value.trim();
+  if(v)data[k]=v;else delete data[k];save();
+});
+// 編輯模式下 Enter 跳下一格
+$('#grid').addEventListener('keydown',e=>{
+  if(e.key!=='Enter'||!e.target.matches('input'))return;
+  const all=[...document.querySelectorAll('#grid input')],i=all.indexOf(e.target);
+  (all[i+(e.shiftKey?-1:1)]||e.target).focus();e.preventDefault();
+});
+$('#em').addEventListener('change',()=>render());
+$('#home').addEventListener('click',()=>go([]));
+$('#up').addEventListener('click',()=>{const id=path[path.length-1];go(path.slice(0,-1),id)});
+$('#down').addEventListener('click',()=>{const nx=last[pk(path)];if(nx)go([...path,nx])});
+$('#crumb').addEventListener('click',e=>{const b=e.target.closest('button');if(b)go(path.slice(0,+b.dataset.c))});
+document.addEventListener('keydown',e=>{
+  if(e.target.matches('input,textarea'))return;
+  if(e.key==='Backspace'&&path.length){e.preventDefault();$('#up').click()}
+  if(e.key==='e'){$('#em').checked=!$('#em').checked;render()}
+});
+
+// 搜尋
+$('#q').addEventListener('input',e=>{
+  const q=e.target.value.trim().toLowerCase(),r=$('#res');
+  if(!q){r.classList.remove('show');return}
+  const hits=Object.keys(data).filter(k=>data[k]&&data[k].toLowerCase().includes(q)).slice(0,30);
+  r.innerHTML=hits.length?hits.map(k=>{
+    const parts=k.split('/'),trail=parts.slice(0,-1).map((_,i)=>data[parts.slice(0,i+1).join('/')]||'?');
+    return '<button data-k="'+esc(k)+'">'+esc(data[k])+' <small>第 '+parts.length+' 層'+(trail.length?' · '+esc(trail.join(' › ')):'')+'</small></button>'}).join('')
+   :'<p style="margin:8px;color:var(--mute)">找不到符合的內容</p>';
+  r.classList.add('show');
+});
+$('#res').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const p=b.dataset.k.split('/');go(p.slice(0,-1),p[p.length-1])});
+
+// 匯出 / 匯入
+const dlg=$('#dlg');
+function open(t,p,txt,btns){$('#dt').textContent=t;$('#dp').textContent=p;$('#dx').value=txt;$('#dr').innerHTML=btns.map((b,i)=>'<button data-i="'+i+'"'+(b.pri?' class="pri"':'')+'>'+b.label+'</button>').join('');$('#dr').onclick=e=>{const b=e.target.closest('button');if(b)btns[b.dataset.i].fn()};dlg.classList.add('show')}
+const close=()=>dlg.classList.remove('show');
+$('#exp').addEventListener('click',()=>open('匯出資料','複製下方 JSON 存檔備份，之後可用「匯入」還原。',JSON.stringify(data,null,1),[
+  {label:'關閉',fn:close},
+  {label:'複製',pri:1,fn:()=>{navigator.clipboard?.writeText($('#dx').value).then(()=>toast('已複製 JSON'),()=>{$('#dx').select();toast('請按 Ctrl+C 複製')})}}
+]));
+$('#imp').addEventListener('click',()=>open('匯入資料','貼上先前匯出的 JSON，會取代目前全部內容。','',[
+  {label:'取消',fn:close},
+  {label:'清空全部',fn:()=>{data={};last={};save();close();go([]);toast('已清空')}},
+  {label:'匯入',pri:1,fn:()=>{try{const o=JSON.parse($('#dx').value);if(typeof o!=='object'||Array.isArray(o))throw 0;data={};for(const k in o)if(/^\d+-\d+(\/\d+-\d+){0,2}$/.test(k))data[k]=String(o[k]);last={};save();close();go([]);toast('匯入完成')}catch(e){toast('JSON 格式錯誤')}}}
+]));
+dlg.addEventListener('click',e=>{if(e.target===dlg)close()});
+
+render();
+}
+</script>
+</body>
+</html>
