@@ -119,6 +119,15 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--pink);outline-o
 #ngroups .gi{cursor:text}
 #ngroups .gi input{flex:1;border:0;background:#fff;border-radius:8px;min-height:40px;padding:0 10px;font-size:16px;color:#1d2430}
 #ngroups .c{flex:none;font-size:13px;background:#134e5e;color:#fff;border-radius:99px;padding:2px 9px}
+#ngroups.withnames{align-items:start}
+.gw{display:flex;flex-direction:column;gap:6px}
+.gnames{list-style:none;margin:0;padding:6px 8px;background:#fff;border:1px solid #cfe3e6;border-radius:10px}
+.gnames li{padding:8px 6px;border-bottom:1px solid #eef3f4;font-size:15px;color:#1d2430;cursor:pointer;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;border-radius:6px}
+.gnames li:last-child{border-bottom:0}
+.gnames li:hover{background:#eef7f8}
+#nbar .chk{display:flex;align-items:center;gap:8px}
+#nbar .chk input{width:20px;height:20px;margin:0;accent-color:#ff5c8a}
+.ncard.hl{box-shadow:0 0 0 3px #ff5c8a}
 #nlist{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,320px),1fr));gap:12px}
 .ncard{background:#fff;border:1px solid #cfe3e6;border-radius:12px;overflow:hidden;display:flex;flex-direction:column}
 .ncard h3{margin:0;padding:12px 14px 0;font-size:18px}
@@ -195,6 +204,7 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--pink);outline-o
     <h2>圖片筆記 使用說明</h2>
     <ol>
       <li><b>群組</b>：共 20 個群組。點群組進入，裡面可以放多筆筆記。藍色數字是該群組的筆記數。</li>
+      <li><b>顯示圖片名稱</b>：在群組畫面勾選「顯示圖片名稱」，每個群組下方會列出裡面的圖片名稱；點名稱可直接跳到那一筆。</li>
       <li><b>改群組名稱</b>：在群組畫面按「改名稱」，直接輸入，再按「完成」。</li>
       <li><b>新增</b>：進入群組後按「＋新增」，填寫圖片名稱、圖片、簡介1（一行）、簡介2（多行），按「儲存」。</li>
       <li><b>放圖片</b>：
@@ -548,12 +558,14 @@ async function nRender(){
   const head=$('#nhead');
   $('#nshow').hidden=nGroup<0;
   if(nGroup<0){
-    head.innerHTML='<button class="main" id="nback">回功能區</button><h1>圖片筆記</h1><button id="nren">'+(nRename?'完成':'改名稱')+'</button><button id="nhelpb">說明</button>';
+    head.innerHTML='<button class="main" id="nback">回功能區</button><h1>圖片筆記</h1><button id="nren">'+(nRename?'完成':'改名稱')+'</button><button id="nhelpb">說明</button><label class="chk"><input type="checkbox" id="nsn"'+(nMeta.names?' checked':'')+'> 顯示圖片名稱</label>';
     $('#nlist').innerHTML='';
+    $('#ngroups').classList.toggle('withnames',!!nMeta.names&&!nRename);
     $('#ngroups').innerHTML=nMeta.groups.map((g,i)=>{
       const c=nAll.filter(n=>n.g===i).length;
       return nRename?'<div class="gi"><input data-gi="'+i+'" value="'+esc(g)+'" maxlength="30" aria-label="群組 '+(i+1)+' 名稱"></div>'
-        :'<button data-g="'+i+'"><span>'+esc(g||'群組'+(i+1))+'</span>'+(c?'<span class="c">'+c+'</span>':'')+'</button>'}).join('');
+        :'<div class="gw"><button data-g="'+i+'"><span>'+esc(g||'群組'+(i+1))+'</span>'+(c?'<span class="c">'+c+'</span>':'')+'</button>'
+          +(nMeta.names?nNames(i):'')+'</div>'}).join('');
   }else{
     head.innerHTML='<button class="main" id="nup">回群組</button><h1>'+esc(nMeta.groups[nGroup]||'群組'+(nGroup+1))+'</h1><button class="add" id="nadd">＋新增</button><button id="nhelpb">說明</button>';
     $('#ngroups').innerHTML='';
@@ -583,7 +595,17 @@ $('#nhelpc').addEventListener('click',()=>$('#nhelp').classList.remove('show'));
 document.querySelectorAll('#nshow input').forEach(i=>i.addEventListener('change',()=>{nMeta.show[i.dataset.f]=i.checked;nSaveMeta();nRender()}));
 
 // 群組
-$('#ngroups').addEventListener('click',e=>{const b=e.target.closest('button[data-g]');if(b){nGroup=+b.dataset.g;nRender();scrollTo(0,0)}});
+// 群組下方的圖片名稱列表（新的在上，沒名稱的不列）
+function nNames(i){
+  const L=nAll.filter(n=>n.g===i&&n.name).sort((a,b)=>b.t-a.t);
+  return L.length?'<ul class="gnames">'+L.map(n=>'<li data-g="'+i+'" data-id="'+esc(n.id)+'">'+esc(n.name)+'</li>').join('')+'</ul>':'';
+}
+$('#nhead').addEventListener('change',e=>{if(e.target.id==='nsn'){nMeta.names=e.target.checked;nSaveMeta();nRender()}});
+$('#ngroups').addEventListener('click',async e=>{
+  const li=e.target.closest('li[data-id]');
+  if(li){nGroup=+li.dataset.g;await nRender();const c=document.querySelector('.ncard[data-id="'+CSS.escape(li.dataset.id)+'"]');
+    if(c){c.scrollIntoView({block:'center'});c.classList.add('hl');setTimeout(()=>c.classList.remove('hl'),1500)}return}
+  const b=e.target.closest('button[data-g]');if(b){nGroup=+b.dataset.g;nRender();scrollTo(0,0)}});
 $('#ngroups').addEventListener('input',e=>{const i=e.target.closest('input[data-gi]');if(i){nMeta.groups[i.dataset.gi]=i.value;nSaveMeta()}});
 
 // 筆記卡片
