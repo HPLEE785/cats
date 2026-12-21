@@ -552,8 +552,8 @@ dlg.addEventListener('click',e=>{if(e.target===dlg)close()});
 var nBook=0,nMeta;
 const nKey=()=>nBook?'imgNotes.meta.'+nBook:'imgNotes.meta';
 function nLoadMeta(){
-  nMeta={groups:Array.from({length:20},(_,i)=>'群組'+(i+1)),show:{name:true,img:true,i1:true,i2:true,lk:true},names:false};
-  try{const s=JSON.parse(localStorage.getItem(nKey()));if(s)nMeta={groups:s.groups||nMeta.groups,show:{...nMeta.show,...s.show},names:!!s.names}}catch(e){}
+  nMeta={groups:Array(20).fill(''),show:{name:true,img:true,i1:true,i2:true,lk:true},names:false};
+  try{const s=JSON.parse(localStorage.getItem(nKey()));if(s)nMeta={groups:(s.groups||nMeta.groups).map((g,i)=>g==='群組'+(i+1)?'':g),show:{...nMeta.show,...s.show},names:!!s.names}}catch(e){}
   $('#nhelpt').textContent=BOOKS[nBook]+' 使用說明';
 }
 nLoadMeta();
@@ -582,10 +582,10 @@ async function nRender(){
     $('#ngroups').innerHTML=nMeta.groups.map((g,i)=>{
       const c=nAll.filter(n=>n.g===i).length;
       return nRename?'<div class="gi"><input data-gi="'+i+'" value="'+esc(g)+'" maxlength="30" aria-label="群組 '+(i+1)+' 名稱"></div>'
-        :'<div class="gw"><button data-g="'+i+'"><span>'+esc(g||'群組'+(i+1))+'</span>'+(c?'<span class="c">'+c+'</span>':'')+'</button>'
+        :'<div class="gw"><button data-g="'+i+'"><span>'+esc(g)+'</span>'+(c?'<span class="c">'+c+'</span>':'')+'</button>'
           +(nMeta.names?nNames(i):'')+'</div>'}).join('');
   }else{
-    head.innerHTML='<button class="main" id="nup">回群組</button><h1>'+esc(nMeta.groups[nGroup]||'群組'+(nGroup+1))+'</h1><button class="add" id="nadd">＋新增</button><button id="nhelpb">說明</button>';
+    head.innerHTML='<button class="main" id="nup">回群組</button><h1>'+esc(nMeta.groups[nGroup]||'')+'</h1><button class="add" id="nadd">＋新增</button><button id="nhelpb">說明</button>';
     $('#ngroups').innerHTML='';
     document.querySelectorAll('#nshow input').forEach(i=>i.checked=nMeta.show[i.dataset.f]);
     const list=nAll.filter(n=>n.g===nGroup).sort((a,b)=>b.t-a.t),S=nMeta.show;
