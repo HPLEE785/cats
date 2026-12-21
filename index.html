@@ -212,7 +212,7 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--pink);outline-o
     <h2 id="nhelpt">使用說明</h2>
     <ol>
       <li><b>群組</b>：共 20 個群組。點群組進入，裡面可以放多筆筆記。藍色數字是該群組的筆記數。</li>
-      <li><b>顯示圖片名稱</b>：在群組畫面勾選「顯示圖片名稱」，每個群組下方會列出裡面的圖片名稱；這個勾選會記住，下次打開仍有效。<br>・<b>橘底</b>（有 ↗）的名稱有連結：點下去直接前往連結。<br>・<b>白底</b>的名稱沒有連結：點下去會進入該群組、捲到那一筆，並把圖片名稱複製到剪貼簿。</li>
+      <li><b>顯示圖片名稱</b>：在群組畫面勾選「顯示圖片名稱」，每個群組下方會列出裡面的圖片名稱（依新增順序，最新的在最後）；這個勾選會記住，下次打開仍有效。<br>・<b>橘底</b>（有 ↗）的名稱有連結：點下去直接前往連結。<br>・<b>白底</b>的名稱沒有連結：點下去會進入該群組、捲到那一筆，並把圖片名稱複製到剪貼簿。</li>
       <li><b>改群組名稱</b>：在群組畫面按「改名稱」，直接輸入，再按「完成」。</li>
       <li><b>新增</b>：進入群組後按「＋新增」，填寫圖片名稱、圖片、簡介1（一行）、簡介2（多行），按「儲存」。</li>
       <li><b>放圖片</b>：
@@ -588,7 +588,7 @@ async function nRender(){
     head.innerHTML='<button class="main" id="nup">回群組</button><h1>'+esc(nMeta.groups[nGroup]||'')+'</h1><button class="add" id="nadd">＋新增</button><button id="nhelpb">說明</button>';
     $('#ngroups').innerHTML='';
     document.querySelectorAll('#nshow input').forEach(i=>i.checked=nMeta.show[i.dataset.f]);
-    const list=nAll.filter(n=>n.g===nGroup).sort((a,b)=>b.t-a.t),S=nMeta.show;
+    const list=nAll.filter(n=>n.g===nGroup).sort((a,b)=>a.t-b.t),S=nMeta.show;
     $('#nlist').innerHTML=list.length?list.map(n=>{
       let h='<article class="ncard" data-id="'+esc(n.id)+'">';
       if(S.name&&n.name)h+='<h3>'+esc(n.name)+'</h3>';
@@ -619,7 +619,7 @@ document.querySelectorAll('#nshow input').forEach(i=>i.addEventListener('change'
 function nUrl(t){const m=(t||'').match(/https?:\/\/[^\s<>"'）」]+/i);return m?m[0].replace(/[.,;:!?。，、]+$/,''):''}
 // 群組下方的圖片名稱列表（新的在上，沒名稱的不列）
 function nNames(i){
-  const L=nAll.filter(n=>n.g===i&&n.name).sort((a,b)=>b.t-a.t);
+  const L=nAll.filter(n=>n.g===i&&n.name).sort((a,b)=>a.t-b.t);
   return L.length?'<ul class="gnames">'+L.map(n=>{const u=nUrl(n.lk);
     return u?'<li class="haslk"><a href="'+esc(u)+'" target="_blank" rel="noopener">'+esc(n.name)+'</a></li>'
       :'<li data-g="'+i+'" data-id="'+esc(n.id)+'">'+esc(n.name)+'</li>'}).join('')+'</ul>':'';
@@ -703,7 +703,8 @@ $('#neds').addEventListener('click',async()=>{
   const o={id:nEditId||Date.now().toString(36)+Math.random().toString(36).slice(2,6),g:old?old.g:nGroup,b:old?(old.b||0):nBook,t:old?old.t:Date.now(),
     name:$('#nname').value.trim(),img:nBlob,i1:$('#ni1').value.trim(),i2:$('#ni2').value.replace(/\s+$/,''),lk:$('#nlk').value.trim()};
   if(!o.name&&!o.img&&!o.i1&&!o.i2&&!o.lk){toast('請至少填一項');return}
-  try{await nPut(o);navigator.storage?.persist?.().catch(()=>{});nClose();nRender()}
+  try{await nPut(o);navigator.storage?.persist?.().catch(()=>{});nClose();await nRender();
+    if(!nEditId){const c=document.querySelector('.ncard[data-id="'+CSS.escape(o.id)+'"]');if(c){c.scrollIntoView({block:'center'});c.classList.add('hl');setTimeout(()=>c.classList.remove('hl'),1500)}}}
   catch(e){toast('儲存失敗，可能是空間不足')}
 });
 document.addEventListener('keydown',e=>{if(e.key==='Escape')for(const id of ['ned','ncf','nhelp','nview'])$('#'+id).classList.remove('show')});
