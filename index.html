@@ -87,7 +87,7 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--pink);outline-o
 .wr.lose{background:#fde8ec}.wr.lose .wl,.wr.lose .wm{color:#c0284f}
 .wr.tie .wl,.wr.tie .wm{color:#6b7280}
 </style>
-  <header id="gbar"><div class="in"><button id="gback">回功能區</button><h1>高爾夫球</h1></div></header>
+  <header id="gbar"><div class="in"><button id="gback">回功能區</button><h1>打球計分</h1></div></header>
   <div id="gbody">
     <div id="gin">
       <label>1.<input data-g="0"></label>
@@ -209,7 +209,7 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--pink);outline-o
   </div></div>
 
   <div class="nmodal" id="nhelp"><div class="nbox">
-    <h2>圖片筆記 使用說明</h2>
+    <h2 id="nhelpt">使用說明</h2>
     <ol>
       <li><b>群組</b>：共 20 個群組。點群組進入，裡面可以放多筆筆記。藍色數字是該群組的筆記數。</li>
       <li><b>顯示圖片名稱</b>：在群組畫面勾選「顯示圖片名稱」，每個群組下方會列出裡面的圖片名稱；這個勾選會記住，下次打開仍有效。<br>・<b>橘底</b>（有 ↗）的名稱有連結：點下去直接前往連結。<br>・<b>白底</b>的名稱沒有連結：點下去會進入該群組、捲到那一筆，並把圖片名稱複製到剪貼簿。</li>
@@ -434,8 +434,11 @@ $('#tw').addEventListener('change',e=>{two=e.target.checked;try{localStorage.set
 applyTwo();
 
 // 功能區（新首頁）2x8
-const MENU=['生活紀錄','高爾夫球','圖片筆記','','','','','','','','','','','','',''];
-const acts={0:()=>show('tool'),1:()=>show('golf'),2:()=>show('notes')};
+// 圖片筆記類分頁：4 本功能相同、資料各自獨立（第 0 本沿用原「圖片筆記」的資料）
+const BOOKS=['餐廳管理','球場地圖','圖片筆記','最愛影片'];
+const MENU=['生活紀錄','打球計分',...BOOKS,'','','','','','','','','',''];
+const acts={0:()=>show('tool'),1:()=>show('golf')};
+BOOKS.forEach((_,k)=>acts[2+k]=()=>{nBook=k;nLoadMeta();show('notes')});
 $('#mgrid').innerHTML=MENU.map((t,i)=>'<button data-m="'+i+'" aria-label="'+(t?esc(t):'功能 '+(i+1)+'（未設定）')+'">'+esc(t)+'</button>').join('');
 $('#mgrid').addEventListener('click',e=>{const b=e.target.closest('button');if(b&&acts[b.dataset.m])acts[b.dataset.m]()});
 let view='menu';
@@ -544,10 +547,16 @@ dlg.addEventListener('click',e=>{if(e.target===dlg)close()});
 
 // ===== 圖片筆記 =====
 // 群組名稱、顯示設定存 localStorage；筆記與圖片存 IndexedDB（容量大）
-const NK='imgNotes.meta';
-let nMeta={groups:Array.from({length:20},(_,i)=>'群組'+(i+1)),show:{name:true,img:true,i1:true,i2:true,lk:true}};
-try{const s=JSON.parse(localStorage.getItem(NK));if(s)nMeta={groups:s.groups||nMeta.groups,show:{...nMeta.show,...s.show},names:!!s.names}}catch(e){}
-const nSaveMeta=()=>{try{localStorage.setItem(NK,JSON.stringify(nMeta))}catch(e){}};
+// 每本各自的設定；第 0 本用原本的 key，資料不用搬
+var nBook=0,nMeta;
+const nKey=()=>nBook?'imgNotes.meta.'+nBook:'imgNotes.meta';
+function nLoadMeta(){
+  nMeta={groups:Array.from({length:20},(_,i)=>'群組'+(i+1)),show:{name:true,img:true,i1:true,i2:true,lk:true},names:false};
+  try{const s=JSON.parse(localStorage.getItem(nKey()));if(s)nMeta={groups:s.groups||nMeta.groups,show:{...nMeta.show,...s.show},names:!!s.names}}catch(e){}
+  $('#nhelpt').textContent=BOOKS[nBook]+' 使用說明';
+}
+nLoadMeta();
+const nSaveMeta=()=>{try{localStorage.setItem(nKey(),JSON.stringify(nMeta))}catch(e){}};
 let nGroup=-1,nRename=false,nAll=[],nUrls=[],nEditId=null,nBlob=null,nDelId=null;
 
 const nDB=new Promise((res,rej)=>{try{const r=indexedDB.open('imgNotes',1);r.onupgradeneeded=()=>r.result.createObjectStore('notes',{keyPath:'id'});r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)}catch(e){rej(e)}});
@@ -558,7 +567,7 @@ const nPut=o=>nTx('readwrite',s=>s.put(o));
 const nDel=id=>nTx('readwrite',s=>s.delete(id));
 function nErr(m){const e=$('#nerr');e.textContent=m;e.style.display=m?'block':'none'}
 
-async function nLoad(){try{nAll=await nGetAll()||[];nErr('')}catch(e){nAll=[];nErr('這個瀏覽器無法使用圖片儲存（IndexedDB），筆記無法保存。')}}
+async function nLoad(){try{nAll=(await nGetAll()||[]).filter(n=>(n.b||0)===nBook);nErr('')}catch(e){nAll=[];nErr('這個瀏覽器無法使用圖片儲存（IndexedDB），筆記無法保存。')}}
 
 async function nRender(){
   await nLoad();
@@ -566,7 +575,7 @@ async function nRender(){
   const head=$('#nhead');
   $('#nshow').hidden=nGroup<0;
   if(nGroup<0){
-    head.innerHTML='<button class="main" id="nback">回功能區</button><h1>圖片筆記</h1><button id="nren">'+(nRename?'完成':'改名稱')+'</button><button id="nhelpb">說明</button><label class="chk"><input type="checkbox" id="nsn"'+(nMeta.names?' checked':'')+'> 顯示圖片名稱</label>';
+    head.innerHTML='<button class="main" id="nback">回功能區</button><h1>'+esc(BOOKS[nBook])+'</h1><button id="nren">'+(nRename?'完成':'改名稱')+'</button><button id="nhelpb">說明</button><label class="chk"><input type="checkbox" id="nsn"'+(nMeta.names?' checked':'')+'> 顯示圖片名稱</label>';
     $('#nlist').innerHTML='';
     $('#ngroups').classList.toggle('withnames',!!nMeta.names&&!nRename);
     $('#ngroups').innerHTML=nMeta.groups.map((g,i)=>{
@@ -690,7 +699,7 @@ document.addEventListener('paste',e=>{if(!$('#ned').classList.contains('show')||
 
 $('#neds').addEventListener('click',async()=>{
   const old=nEditId?nAll.find(x=>x.id===nEditId):null;
-  const o={id:nEditId||Date.now().toString(36)+Math.random().toString(36).slice(2,6),g:old?old.g:nGroup,t:old?old.t:Date.now(),
+  const o={id:nEditId||Date.now().toString(36)+Math.random().toString(36).slice(2,6),g:old?old.g:nGroup,b:old?(old.b||0):nBook,t:old?old.t:Date.now(),
     name:$('#nname').value.trim(),img:nBlob,i1:$('#ni1').value.trim(),i2:$('#ni2').value.replace(/\s+$/,''),lk:$('#nlk').value.trim()};
   if(!o.name&&!o.img&&!o.i1&&!o.i2&&!o.lk){toast('請至少填一項');return}
   try{await nPut(o);navigator.storage?.persist?.().catch(()=>{});nClose();nRender()}
