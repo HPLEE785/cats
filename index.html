@@ -125,6 +125,10 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--pink);outline-o
 .gnames li{padding:8px 6px;border-bottom:1px solid #eef3f4;font-size:15px;color:#1d2430;cursor:pointer;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;border-radius:6px}
 .gnames li:last-child{border-bottom:0}
 .gnames li:hover{background:#eef7f8}
+.gnames li.haslk{padding:0;background:#ffe9d1;margin:3px 0;border-bottom:0}
+.gnames li.haslk a{display:block;padding:8px 6px;color:#8a3d00;text-decoration:none;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.gnames li.haslk a::after{content:" ↗";font-weight:400}
+.gnames li.haslk:hover{background:#ffdcb5}
 #nbar .chk{display:flex;align-items:center;gap:8px}
 #nbar .chk input{width:20px;height:20px;margin:0;accent-color:#ff5c8a}
 .ncard.hl{box-shadow:0 0 0 3px #ff5c8a}
@@ -208,7 +212,7 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--pink);outline-o
     <h2>圖片筆記 使用說明</h2>
     <ol>
       <li><b>群組</b>：共 20 個群組。點群組進入，裡面可以放多筆筆記。藍色數字是該群組的筆記數。</li>
-      <li><b>顯示圖片名稱</b>：在群組畫面勾選「顯示圖片名稱」，每個群組下方會列出裡面的圖片名稱；點名稱可直接跳到那一筆。</li>
+      <li><b>顯示圖片名稱</b>：在群組畫面勾選「顯示圖片名稱」，每個群組下方會列出裡面的圖片名稱；這個勾選會記住，下次打開仍有效。<br>・<b>橘底</b>（有 ↗）的名稱有連結：點下去直接前往連結。<br>・<b>白底</b>的名稱沒有連結：點下去會進入該群組、捲到那一筆，並把圖片名稱複製到剪貼簿。</li>
       <li><b>改群組名稱</b>：在群組畫面按「改名稱」，直接輸入，再按「完成」。</li>
       <li><b>新增</b>：進入群組後按「＋新增」，填寫圖片名稱、圖片、簡介1（一行）、簡介2（多行），按「儲存」。</li>
       <li><b>放圖片</b>：
@@ -542,7 +546,7 @@ dlg.addEventListener('click',e=>{if(e.target===dlg)close()});
 // 群組名稱、顯示設定存 localStorage；筆記與圖片存 IndexedDB（容量大）
 const NK='imgNotes.meta';
 let nMeta={groups:Array.from({length:20},(_,i)=>'群組'+(i+1)),show:{name:true,img:true,i1:true,i2:true,lk:true}};
-try{const s=JSON.parse(localStorage.getItem(NK));if(s)nMeta={groups:s.groups||nMeta.groups,show:{...nMeta.show,...s.show}}}catch(e){}
+try{const s=JSON.parse(localStorage.getItem(NK));if(s)nMeta={groups:s.groups||nMeta.groups,show:{...nMeta.show,...s.show},names:!!s.names}}catch(e){}
 const nSaveMeta=()=>{try{localStorage.setItem(NK,JSON.stringify(nMeta))}catch(e){}};
 let nGroup=-1,nRename=false,nAll=[],nUrls=[],nEditId=null,nBlob=null,nDelId=null;
 
@@ -606,12 +610,14 @@ function nUrl(t){const m=(t||'').match(/https?:\/\/[^\s<>"'）」]+/i);return m?
 // 群組下方的圖片名稱列表（新的在上，沒名稱的不列）
 function nNames(i){
   const L=nAll.filter(n=>n.g===i&&n.name).sort((a,b)=>b.t-a.t);
-  return L.length?'<ul class="gnames">'+L.map(n=>'<li data-g="'+i+'" data-id="'+esc(n.id)+'">'+esc(n.name)+'</li>').join('')+'</ul>':'';
+  return L.length?'<ul class="gnames">'+L.map(n=>{const u=nUrl(n.lk);
+    return u?'<li class="haslk"><a href="'+esc(u)+'" target="_blank" rel="noopener">'+esc(n.name)+'</a></li>'
+      :'<li data-g="'+i+'" data-id="'+esc(n.id)+'">'+esc(n.name)+'</li>'}).join('')+'</ul>':'';
 }
 $('#nhead').addEventListener('change',e=>{if(e.target.id==='nsn'){nMeta.names=e.target.checked;nSaveMeta();nRender()}});
 $('#ngroups').addEventListener('click',async e=>{
   const li=e.target.closest('li[data-id]');
-  if(li){nGroup=+li.dataset.g;await nRender();const c=document.querySelector('.ncard[data-id="'+CSS.escape(li.dataset.id)+'"]');
+  if(li){navigator.clipboard?.writeText(li.textContent).catch(()=>{});nGroup=+li.dataset.g;await nRender();const c=document.querySelector('.ncard[data-id="'+CSS.escape(li.dataset.id)+'"]');
     if(c){c.scrollIntoView({block:'center'});c.classList.add('hl');setTimeout(()=>c.classList.remove('hl'),1500)}return}
   const b=e.target.closest('button[data-g]');if(b){nGroup=+b.dataset.g;nRender();scrollTo(0,0)}});
 $('#ngroups').addEventListener('input',e=>{const i=e.target.closest('input[data-gi]');if(i){nMeta.groups[i.dataset.gi]=i.value;nSaveMeta()}});
