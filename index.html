@@ -435,8 +435,9 @@ applyTwo();
 
 // 功能區（新首頁）2x8
 // 圖片筆記類分頁：4 本功能相同、資料各自獨立（第 0 本沿用原「圖片筆記」的資料）
-const BOOKS=['餐廳管理','球場地圖','圖片筆記','最愛影片'];
-const MENU=['生活紀錄','打球計分',...BOOKS,'','','','','','','','','',''];
+// 新增請加在最後面（順序代表資料編號，不可插入或調換）
+const BOOKS=['餐廳管理','球場地圖','圖片筆記','最愛影片','餐廳地圖'];
+const MENU=['生活紀錄','打球計分',...BOOKS];while(MENU.length<16)MENU.push('');
 const acts={0:()=>show('tool'),1:()=>show('golf')};
 BOOKS.forEach((_,k)=>acts[2+k]=()=>{nBook=k;nLoadMeta();show('notes')});
 $('#mgrid').innerHTML=MENU.map((t,i)=>'<button data-m="'+i+'" aria-label="'+(t?esc(t):'功能 '+(i+1)+'（未設定）')+'">'+esc(t)+'</button>').join('');
