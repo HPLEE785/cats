@@ -132,11 +132,13 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--pink);outline-o
 .ncard{background:#fff;border:1px solid #cfe3e6;border-radius:12px;overflow:hidden;display:flex;flex-direction:column}
 .ncard h3{margin:0;padding:12px 14px 0;font-size:18px}
 .ncard img{display:block;width:100%;max-height:60vh;object-fit:contain;background:#f3f6f7;cursor:copy;margin-top:10px}
-.ncard h3,.ncard .i1,.ncard .i2{cursor:copy;border-radius:6px;transition:background .3s}
+.ncard h3,.ncard .i1,.ncard .i2,.ncard .lk{cursor:copy;border-radius:6px;transition:background .3s}
 .ncard .flash{background:#c9eef3!important;transition:none}
 .ncard img.flash{outline:3px solid #2bb3c7;outline-offset:-3px}
 .ncard .i1{margin:10px 14px 0;font-weight:600;color:#134e5e;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .ncard .i2{margin:6px 14px 0;white-space:pre-wrap;overflow-wrap:anywhere;color:#374151}
+.ncard .lk{margin:8px 14px 0;padding:8px 10px;background:#eef7f8;border-left:3px solid #2bb3c7;white-space:pre-wrap;overflow-wrap:anywhere;font-size:14px;color:#134e5e}
+.ncard .ops a{flex:1;min-height:44px;border-radius:8px;background:#134e5e;color:#fff;font-weight:600;display:grid;place-items:center;text-decoration:none}
 .ncard .ops{display:flex;gap:8px;padding:12px 14px;margin-top:auto}
 .ncard .ops button{flex:1;min-height:44px;border-radius:8px;border:1px solid #cfe3e6;background:#f3f8f9;color:#134e5e;font-weight:600;cursor:pointer}
 .ncard .ops .del{color:#c0284f;border-color:#f0c4cf;background:#fff4f6}
@@ -172,6 +174,7 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--pink);outline-o
       <label><input type="checkbox" data-f="img">圖片</label>
       <label><input type="checkbox" data-f="i1">簡介1</label>
       <label><input type="checkbox" data-f="i2">簡介2</label>
+      <label><input type="checkbox" data-f="lk">連結</label>
     </div>
   </header>
   <div id="nbody">
@@ -191,6 +194,7 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--pink);outline-o
     </div>
     <label for="ni1">簡介1（一行）</label><input type="text" id="ni1" maxlength="200">
     <label for="ni2">簡介2（多行）</label><textarea id="ni2"></textarea>
+    <label for="nlk">連結（可整段貼上，會自動抓出網址）</label><textarea id="nlk" style="min-height:90px"></textarea>
     <div class="nrow"><button id="nedc">取消</button><button class="pri" id="neds">儲存</button></div>
   </div></div>
 
@@ -212,8 +216,8 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--pink);outline-o
         <br>・或先在別處「拷貝」圖片，再長按虛線框選「貼上」（電腦可按 Ctrl+V 或把圖片拖進框內）。
         <br>圖片會自動縮小（長邊 1600px）以節省空間。</li>
       <li><b>顯示</b>：上方「顯示」可勾選要看的欄位：名稱、圖片、簡介1、簡介2，全部或部分顯示，設定會記住。</li>
-      <li><b>複製</b>：在群組內直接點「圖片名稱」「圖片」「簡介1」「簡介2」任一項，就會複製到剪貼簿（點到的地方會閃一下），再到其他 App 貼上即可。</li>
-      <li><b>看大圖</b>：按筆記下方的「放大」全螢幕顯示，再點一下關閉。在 iPhone 上長按大圖可選「加入照片」存回相簿。</li>
+      <li><b>複製</b>：在群組內直接點「圖片名稱」「圖片」「簡介1」「簡介2」「連結」任一項，就會複製到剪貼簿（點到的地方會閃一下），再到其他 App 貼上即可。</li>
+      <li><b>連結／前往</b>：在「連結」欄貼上網址，或整段含網址的文字（例如外送推薦訊息）。筆記下方會出現「前往」，按下就開啟那個網址；若手機有對應的 App（如 Uber Eats），可能會直接開 App。</li>
       <li><b>編輯／刪除</b>：每筆筆記下方有「編輯」「刪除」。刪除前會再確認一次，刪除後無法復原。</li>
       <li><b>注意</b>：資料只存在這支手機的這個瀏覽器（或主畫面 App）裡。刪掉主畫面 App 或清除 Safari 網站資料，筆記與圖片會一起消失；重要圖片請另外保存。</li>
     </ol>
@@ -537,7 +541,7 @@ dlg.addEventListener('click',e=>{if(e.target===dlg)close()});
 // ===== 圖片筆記 =====
 // 群組名稱、顯示設定存 localStorage；筆記與圖片存 IndexedDB（容量大）
 const NK='imgNotes.meta';
-let nMeta={groups:Array.from({length:20},(_,i)=>'群組'+(i+1)),show:{name:true,img:true,i1:true,i2:true}};
+let nMeta={groups:Array.from({length:20},(_,i)=>'群組'+(i+1)),show:{name:true,img:true,i1:true,i2:true,lk:true}};
 try{const s=JSON.parse(localStorage.getItem(NK));if(s)nMeta={groups:s.groups||nMeta.groups,show:{...nMeta.show,...s.show}}}catch(e){}
 const nSaveMeta=()=>{try{localStorage.setItem(NK,JSON.stringify(nMeta))}catch(e){}};
 let nGroup=-1,nRename=false,nAll=[],nUrls=[],nEditId=null,nBlob=null,nDelId=null;
@@ -577,7 +581,9 @@ async function nRender(){
       if(S.img&&n.img){const u=URL.createObjectURL(n.img);nUrls.push(u);h+='<img src="'+u+'" alt="'+esc(n.name||'圖片')+'" loading="lazy">'}
       if(S.i1&&n.i1)h+='<p class="i1">'+esc(n.i1)+'</p>';
       if(S.i2&&n.i2)h+='<p class="i2">'+esc(n.i2)+'</p>';
-      return h+'<div class="ops">'+(S.img&&n.img?'<button data-zoom>放大</button>':'')+'<button data-ed>編輯</button><button class="del" data-del>刪除</button></div></article>'}).join('')
+      if(S.lk&&n.lk)h+='<p class="lk">'+esc(n.lk)+'</p>';
+      const url=nUrl(n.lk);
+      return h+'<div class="ops">'+(url?'<a href="'+esc(url)+'" target="_blank" rel="noopener">前往</a>':'')+'<button data-ed>編輯</button><button class="del" data-del>刪除</button></div></article>'}).join('')
       :'<p class="nempty">這個群組還沒有筆記，按右上「＋新增」開始。</p>';
   }
 }
@@ -595,6 +601,8 @@ $('#nhelpc').addEventListener('click',()=>$('#nhelp').classList.remove('show'));
 document.querySelectorAll('#nshow input').forEach(i=>i.addEventListener('change',()=>{nMeta.show[i.dataset.f]=i.checked;nSaveMeta();nRender()}));
 
 // 群組
+// 從連結欄文字抓出第一個 http(s) 網址
+function nUrl(t){const m=(t||'').match(/https?:\/\/[^\s<>"'）」]+/i);return m?m[0].replace(/[.,;:!?。，、]+$/,''):''}
 // 群組下方的圖片名稱列表（新的在上，沒名稱的不列）
 function nNames(i){
   const L=nAll.filter(n=>n.g===i&&n.name).sort((a,b)=>b.t-a.t);
@@ -613,10 +621,9 @@ $('#nlist').addEventListener('click',e=>{
   const card=e.target.closest('.ncard');if(!card)return;
   const n=nAll.find(x=>x.id===card.dataset.id);if(!n)return;
   const fl=el=>{el.classList.add('flash');setTimeout(()=>el.classList.remove('flash'),350)};
-  const txt=e.target.closest('h3,.i1,.i2');
-  if(txt){const v=txt.matches('h3')?n.name:txt.matches('.i1')?n.i1:n.i2;fl(txt);navigator.clipboard?.writeText(v).catch(()=>{});return}
+  const txt=e.target.closest('h3,.i1,.i2,.lk');
+  if(txt){const v=txt.matches('h3')?n.name:txt.matches('.i1')?n.i1:txt.matches('.i2')?n.i2:n.lk;fl(txt);navigator.clipboard?.writeText(v).catch(()=>{});return}
   if(e.target.matches('img')){fl(e.target);nCopyImg(n.img);return}
-  if(e.target.closest('[data-zoom]')){const im=card.querySelector('img'),v=$('#nview');v.querySelector('img').src=im.src;v.classList.add('show')}
   else if(e.target.closest('[data-ed]'))nOpen(n);
   else if(e.target.closest('[data-del]')){nDelId=n.id;$('#ncfm').textContent='「'+(n.name||n.i1||'未命名筆記')+'」刪除後無法復原。';$('#ncf').classList.add('show')}
 });
@@ -646,7 +653,7 @@ function nShowImg(){
 function nOpen(n){
   nEditId=n?n.id:null;nBlob=n?n.img||null:null;
   $('#nedt').textContent=n?'編輯筆記':'新增筆記';
-  $('#nname').value=n?n.name||'':'';$('#ni1').value=n?n.i1||'':'';$('#ni2').value=n?n.i2||'':'';
+  $('#nname').value=n?n.name||'':'';$('#ni1').value=n?n.i1||'':'';$('#ni2').value=n?n.i2||'':'';$('#nlk').value=n?n.lk||'':'';
   nShowImg();$('#ned').classList.add('show');
 }
 const nClose=()=>{$('#ned').classList.remove('show');if(nPrevUrl){URL.revokeObjectURL(nPrevUrl);nPrevUrl=null}};
@@ -678,8 +685,8 @@ document.addEventListener('paste',e=>{if(!$('#ned').classList.contains('show')||
 $('#neds').addEventListener('click',async()=>{
   const old=nEditId?nAll.find(x=>x.id===nEditId):null;
   const o={id:nEditId||Date.now().toString(36)+Math.random().toString(36).slice(2,6),g:old?old.g:nGroup,t:old?old.t:Date.now(),
-    name:$('#nname').value.trim(),img:nBlob,i1:$('#ni1').value.trim(),i2:$('#ni2').value.replace(/\s+$/,'')};
-  if(!o.name&&!o.img&&!o.i1&&!o.i2){toast('請至少填一項');return}
+    name:$('#nname').value.trim(),img:nBlob,i1:$('#ni1').value.trim(),i2:$('#ni2').value.replace(/\s+$/,''),lk:$('#nlk').value.trim()};
+  if(!o.name&&!o.img&&!o.i1&&!o.i2&&!o.lk){toast('請至少填一項');return}
   try{await nPut(o);navigator.storage?.persist?.().catch(()=>{});nClose();nRender()}
   catch(e){toast('儲存失敗，可能是空間不足')}
 });
