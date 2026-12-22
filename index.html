@@ -199,6 +199,7 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--pink);outline-o
     <label for="ni1">簡介1（一行）</label><input type="text" id="ni1" maxlength="200">
     <label for="ni2">簡介2（多行）</label><textarea id="ni2"></textarea>
     <label for="nlk">連結（可整段貼上，會自動抓出網址）</label><textarea id="nlk" style="min-height:90px"></textarea>
+    <div class="nimgops"><button id="nlkp">貼上連結</button><span id="nlkst" style="align-self:center;font-size:14px;color:#5b6b70"></span></div>
     <div class="nrow"><button id="nedc">取消</button><button class="pri" id="neds">儲存</button></div>
   </div></div>
 
@@ -221,6 +222,7 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--pink);outline-o
         <br>圖片會自動縮小（長邊 1600px）以節省空間。</li>
       <li><b>顯示</b>：上方「顯示」可勾選要看的欄位：名稱、圖片、簡介1、簡介2，全部或部分顯示，設定會記住。</li>
       <li><b>複製</b>：在群組內直接點「圖片名稱」「圖片」「簡介1」「簡介2」「連結」任一項，就會複製到剪貼簿（點到的地方會閃一下），再到其他 App 貼上即可。</li>
+      <li><b>貼上連結</b>：按連結欄下方的「貼上連結」可把剪貼簿內容放進連結欄（iPhone 會跳出「貼上」，點一下即可）。若「圖片名稱」或「圖片」還是空的，會自動嘗試從 YouTube、Google 地圖、Uber Eats 的連結找出標題和第一張圖；找到後仍可手動修改。抓不到時（例如 Google 地圖短網址），請手動輸入。</li>
       <li><b>連結／前往</b>：在「連結」欄貼上網址，或整段含網址的文字（例如外送推薦訊息）。筆記下方會出現「前往」，按下就開啟那個網址；若手機有對應的 App（如 Uber Eats），可能會直接開 App。</li>
       <li><b>編輯／刪除</b>：每筆筆記下方有「編輯」「刪除」。刪除前會再確認一次，刪除後無法復原。</li>
       <li><b>注意</b>：資料只存在這支手機的這個瀏覽器（或主畫面 App）裡。刪掉主畫面 App 或清除 Safari 網站資料，筆記與圖片會一起消失；重要圖片請另外保存。</li>
@@ -558,7 +560,7 @@ function nLoadMeta(){
 }
 nLoadMeta();
 const nSaveMeta=()=>{try{localStorage.setItem(nKey(),JSON.stringify(nMeta))}catch(e){}};
-let nGroup=-1,nRename=false,nAll=[],nUrls=[],nEditId=null,nBlob=null,nDelId=null;
+let nGroup=-1,nRename=false,nAll=[],nUrls=[],nEditId=null,nBlob=null,nImgUrl=null,nDelId=null;
 
 const nDB=new Promise((res,rej)=>{try{const r=indexedDB.open('imgNotes',1);r.onupgradeneeded=()=>r.result.createObjectStore('notes',{keyPath:'id'});r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)}catch(e){rej(e)}});
 nDB.catch(()=>{});
@@ -592,7 +594,7 @@ async function nRender(){
     $('#nlist').innerHTML=list.length?list.map(n=>{
       let h='<article class="ncard" data-id="'+esc(n.id)+'">';
       if(S.name&&n.name)h+='<h3>'+esc(n.name)+'</h3>';
-      if(S.img&&n.img){const u=URL.createObjectURL(n.img);nUrls.push(u);h+='<img src="'+u+'" alt="'+esc(n.name||'圖片')+'" loading="lazy">'}
+      if(S.img&&(n.img||n.imgUrl)){let u=n.imgUrl;if(n.img){u=URL.createObjectURL(n.img);nUrls.push(u)}h+='<img src="'+esc(u)+'" alt="'+esc(n.name||'圖片')+'" loading="lazy">'}
       if(S.i1&&n.i1)h+='<p class="i1">'+esc(n.i1)+'</p>';
       if(S.i2&&n.i2)h+='<p class="i2">'+esc(n.i2)+'</p>';
       if(S.lk&&n.lk)h+='<p class="lk">'+esc(n.lk)+'</p>';
@@ -639,7 +641,7 @@ $('#nlist').addEventListener('click',e=>{
   const fl=el=>{el.classList.add('flash');setTimeout(()=>el.classList.remove('flash'),350)};
   const txt=e.target.closest('h3,.i1,.i2,.lk');
   if(txt){const v=txt.matches('h3')?n.name:txt.matches('.i1')?n.i1:txt.matches('.i2')?n.i2:n.lk;fl(txt);navigator.clipboard?.writeText(v).catch(()=>{});return}
-  if(e.target.matches('img')){fl(e.target);nCopyImg(n.img);return}
+  if(e.target.matches('img')){fl(e.target);nCopyImg(n.img?Promise.resolve(n.img):fetch(n.imgUrl).then(r=>r.blob()));return}
   else if(e.target.closest('[data-ed]'))nOpen(n);
   else if(e.target.closest('[data-del]')){nDelId=n.id;$('#ncfm').textContent='「'+(n.name||n.i1||'未命名筆記')+'」刪除後無法復原。';$('#ncf').classList.add('show')}
 });
@@ -647,8 +649,8 @@ $('#nlist').addEventListener('click',e=>{
 function nToPng(blob){return new Promise((res,rej)=>{const u=URL.createObjectURL(blob),im=new Image();
   im.onload=()=>{const c=document.createElement('canvas');c.width=im.naturalWidth;c.height=im.naturalHeight;c.getContext('2d').drawImage(im,0,0);URL.revokeObjectURL(u);c.toBlob(b=>b?res(b):rej(),'image/png')};
   im.onerror=()=>{URL.revokeObjectURL(u);rej()};im.src=u})}
-function nCopyImg(blob){
-  try{navigator.clipboard.write([new ClipboardItem({'image/png':nToPng(blob)})]).catch(()=>toast('此瀏覽器無法複製圖片'))}
+function nCopyImg(blobP){
+  try{navigator.clipboard.write([new ClipboardItem({'image/png':blobP.then(nToPng)})]).catch(()=>toast('此瀏覽器無法複製圖片'))}
   catch(e){toast('此瀏覽器無法複製圖片')}
 }
 $('#nview').addEventListener('click',()=>$('#nview').classList.remove('show'));
@@ -663,18 +665,20 @@ let nPrevUrl=null;
 function nShowImg(){
   if(nPrevUrl){URL.revokeObjectURL(nPrevUrl);nPrevUrl=null}
   const p=$('#npaste');
-  if(nBlob){nPrevUrl=URL.createObjectURL(nBlob);p.innerHTML='<img src="'+nPrevUrl+'" alt="預覽">'}else p.innerHTML=nPasteHint;
-  $('#nrmimg').hidden=!nBlob;
+  if(nBlob){nPrevUrl=URL.createObjectURL(nBlob);p.innerHTML='<img src="'+nPrevUrl+'" alt="預覽">'}
+  else if(nImgUrl)p.innerHTML='<img src="'+esc(nImgUrl)+'" alt="預覽">';
+  else p.innerHTML=nPasteHint;
+  $('#nrmimg').hidden=!nBlob&&!nImgUrl;
 }
 function nOpen(n){
-  nEditId=n?n.id:null;nBlob=n?n.img||null:null;
+  nEditId=n?n.id:null;nBlob=n?n.img||null:null;nImgUrl=n?n.imgUrl||null:null;$('#nlkst').textContent='';
   $('#nedt').textContent=n?'編輯筆記':'新增筆記';
   $('#nname').value=n?n.name||'':'';$('#ni1').value=n?n.i1||'':'';$('#ni2').value=n?n.i2||'':'';$('#nlk').value=n?n.lk||'':'';
   nShowImg();$('#ned').classList.add('show');
 }
 const nClose=()=>{$('#ned').classList.remove('show');if(nPrevUrl){URL.revokeObjectURL(nPrevUrl);nPrevUrl=null}};
 $('#nedc').addEventListener('click',nClose);
-$('#nrmimg').addEventListener('click',()=>{nBlob=null;nShowImg()});
+$('#nrmimg').addEventListener('click',()=>{nBlob=null;nImgUrl=null;nShowImg()});
 
 // 縮圖：長邊最多 1600px，存成 JPEG
 function nShrink(file){return new Promise((res,rej)=>{
@@ -687,9 +691,56 @@ function nShrink(file){return new Promise((res,rej)=>{
 async function nTake(file){
   if(!file||!/^image\//.test(file.type)){toast('這不是圖片');return}
   $('#npaste').innerHTML='處理中…';
-  try{nBlob=await nShrink(file)}catch(e){toast('無法讀取這張圖片')}
+  try{nBlob=await nShrink(file);nImgUrl=null}catch(e){toast('無法讀取這張圖片')}
   nShowImg();
 }
+// ----- 貼上連結：自動找標題與圖片 -----
+// 1) 先從文字/網址本身解析（不需網路）  2) YouTube 用官方 oEmbed（備援 noembed）
+// 3) 其他網址用 microlink 取標題與預覽圖  任何一步失敗都略過，不影響手動輸入
+const nSt=m=>$('#nlkst').textContent=m;
+function nJson(u){const c=new AbortController(),tm=setTimeout(()=>c.abort(),8000);
+  return fetch(u,{signal:c.signal}).then(r=>{clearTimeout(tm);if(!r.ok)throw 0;return r.json()})}
+function nYt(u){const m=u.match(/(?:youtube\.com\/(?:watch\?(?:.*&)?v=|shorts\/|embed\/|live\/)|youtu\.be\/)([\w-]{11})/i);return m?m[1]:''}
+function nLocalTitle(t,u){
+  const before=t.slice(0,t.indexOf(u)).trim();
+  let m=t.match(/訂購\s*(.+?)\s*[，,。]/);if(/ubereats/i.test(u)&&m)return m[1];
+  m=u.match(/ubereats\.com\/(?:[\w-]+\/)?store\/([^\/?#]+)/i);if(m)return decodeURIComponent(m[1]).replace(/-/g,' ');
+  m=u.match(/\/maps\/place\/([^\/@?#]+)/i);if(m)return decodeURIComponent(m[1].replace(/\+/g,' '));
+  m=u.match(/[?&](?:q|query)=([^&#]+)/);if(m&&/google\.|goo\.gl/i.test(u))return decodeURIComponent(m[1].replace(/\+/g,' '));
+  if(/google\.|goo\.gl/i.test(u)&&before)return before.split(/\n/).map(x=>x.trim()).filter(Boolean)[0]||'';
+  return '';
+}
+async function nLookup(){
+  const t=$('#nlk').value,u=nUrl(t);if(!u)return;
+  const needName=!$('#nname').value.trim(),needImg=!nBlob&&!nImgUrl;
+  if(!needName&&!needImg)return;
+  nSt('讀取連結資訊中…');
+  let title=nLocalTitle(t,u),image='';
+  const enc=encodeURIComponent,yt=nYt(u);
+  if(yt){
+    image='https://i.ytimg.com/vi/'+yt+'/hqdefault.jpg';
+    if(!title)title=await nJson('https://www.youtube.com/oembed?format=json&url='+enc(u)).then(j=>j.title)
+      .catch(()=>nJson('https://noembed.com/embed?url='+enc(u)).then(j=>j.title)).catch(()=>'')||'';
+  }
+  if((needName&&!title)||(needImg&&!image)){
+    const j=await nJson('https://api.microlink.io/?url='+enc(u)).catch(()=>null);
+    if(j&&j.status==='success'&&j.data){title=title||j.data.title||'';image=image||(j.data.image&&j.data.image.url)||''}
+  }
+  const got=[];
+  if(needName&&title&&!$('#nname').value.trim()){$('#nname').value=title.trim();got.push('名稱')}
+  if(needImg&&image&&!nBlob&&!nImgUrl){
+    try{const b=await fetch(image).then(r=>{if(!r.ok)throw 0;return r.blob()});nBlob=await nShrink(b)}catch(e){nImgUrl=image}
+    nShowImg();got.push('圖片');
+  }
+  nSt(got.length?'已自動帶入：'+got.join('、')+'（可修改）':'找不到標題或圖片，請手動輸入');
+}
+$('#nlkp').addEventListener('click',async()=>{
+  try{const t=await navigator.clipboard.readText();if(!t){nSt('剪貼簿是空的');return}$('#nlk').value=t.trim();nLookup()}
+  catch(e){nSt('無法讀取剪貼簿，請長按連結欄選「貼上」')}
+});
+$('#nlk').addEventListener('paste',()=>setTimeout(nLookup,50));
+$('#nlk').addEventListener('change',nLookup);
+
 $('#nfile').addEventListener('change',e=>{nTake(e.target.files[0]);e.target.value=''});
 const pasteFile=e=>{const it=[...(e.clipboardData?.items||[])].find(i=>i.type.startsWith('image/'));return it?it.getAsFile():null};
 $('#npaste').addEventListener('paste',e=>{e.preventDefault();const f=pasteFile(e);if(f)nTake(f);else{toast('剪貼簿裡沒有圖片');nShowImg()}});
@@ -701,8 +752,8 @@ document.addEventListener('paste',e=>{if(!$('#ned').classList.contains('show')||
 $('#neds').addEventListener('click',async()=>{
   const old=nEditId?nAll.find(x=>x.id===nEditId):null;
   const o={id:nEditId||Date.now().toString(36)+Math.random().toString(36).slice(2,6),g:old?old.g:nGroup,b:old?(old.b||0):nBook,t:old?old.t:Date.now(),
-    name:$('#nname').value.trim(),img:nBlob,i1:$('#ni1').value.trim(),i2:$('#ni2').value.replace(/\s+$/,''),lk:$('#nlk').value.trim()};
-  if(!o.name&&!o.img&&!o.i1&&!o.i2&&!o.lk){toast('請至少填一項');return}
+    name:$('#nname').value.trim(),img:nBlob,imgUrl:nBlob?null:nImgUrl,i1:$('#ni1').value.trim(),i2:$('#ni2').value.replace(/\s+$/,''),lk:$('#nlk').value.trim()};
+  if(!o.name&&!o.img&&!o.imgUrl&&!o.i1&&!o.i2&&!o.lk){toast('請至少填一項');return}
   try{await nPut(o);navigator.storage?.persist?.().catch(()=>{});nClose();await nRender();
     if(!nEditId){const c=document.querySelector('.ncard[data-id="'+CSS.escape(o.id)+'"]');if(c){c.scrollIntoView({block:'center'});c.classList.add('hl');setTimeout(()=>c.classList.remove('hl'),1500)}}}
   catch(e){toast('儲存失敗，可能是空間不足')}
