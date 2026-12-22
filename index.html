@@ -131,7 +131,8 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--pink);outline-o
 .gnames li.haslk a{display:block;padding:8px 6px;color:#8a3d00;text-decoration:none;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .gnames li.haslk a::after{content:" ↗";font-weight:400}
 .gnames li.haslk:hover{background:#ffdcb5}
-#ngroups.dragmode .gnames li{cursor:grab;outline:1px dashed #9fd0d8;outline-offset:-2px;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+#ngroups.dragmode .gnames li,#ngroups.dragmode .gnames li *{cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;-webkit-user-drag:none}
+#ngroups.dragmode .gnames li{outline:1px dashed #9fd0d8;outline-offset:-2px;padding-top:11px;padding-bottom:11px}
 #ngroups.dragmode .gnames li.haslk a{pointer-events:none}
 #ngroups.dragmode .gnames li::before{content:"≡ ";color:#7aa9b1}
 .gnames li.dragging{opacity:.3}
@@ -673,20 +674,35 @@ function dgTarget(x,y){
 }
 function dgAuto(){if(!dg||!dg.on)return;const y=dg.y,h=innerHeight;if(y<90)scrollBy(0,-14);else if(y>h-70)scrollBy(0,14);
   if(y<90||y>h-70)dg.tgt=dgTarget(dg.x,y);dg.raf=requestAnimationFrame(dgAuto)}
-$('#ngroups').addEventListener('pointerdown',e=>{
-  if(!nDrag||dg)return;const li=e.target.closest('.gnames li[data-id]');if(!li)return;
-  e.preventDefault();dg={li,id:li.dataset.id,x0:e.clientX,y0:e.clientY,x:e.clientX,y:e.clientY,on:false,tgt:null,pid:e.pointerId};
-  try{li.setPointerCapture(e.pointerId)}catch(x){}
-});
-addEventListener('pointermove',e=>{
-  if(!dg||e.pointerId!==dg.pid)return;dg.x=e.clientX;dg.y=e.clientY;
-  if(!dg.on){if(Math.hypot(dg.x-dg.x0,dg.y-dg.y0)<6)return;dg.on=true;dg.li.classList.add('dragging');
+// 開始／移動共用（手指用 Touch Events，滑鼠用 Pointer Events）
+function dgStart(li,x,y,id){dg={li,id:li.dataset.id,x0:x,y0:y,x,y,on:false,tgt:null,tid:id}}
+function dgMove(x,y){
+  dg.x=x;dg.y=y;
+  if(!dg.on){if(Math.hypot(x-dg.x0,y-dg.y0)<6)return;dg.on=true;dg.li.classList.add('dragging');
     const gh=document.createElement('div');gh.id='nghost';gh.textContent=dg.li.textContent;document.body.appendChild(gh);dg.ghost=gh;
     navigator.vibrate?.(15);dg.raf=requestAnimationFrame(dgAuto)}
-  e.preventDefault();dg.ghost.style.left=dg.x+'px';dg.ghost.style.top=dg.y+'px';dg.tgt=dgTarget(dg.x,dg.y);
+  dg.ghost.style.left=x+'px';dg.ghost.style.top=y+'px';dg.tgt=dgTarget(x,y);
+}
+// iPhone：touchstart 時立刻 preventDefault，擋掉捲動、長按選字、系統拖放
+$('#ngroups').addEventListener('touchstart',e=>{
+  if(!nDrag||dg)return;const li=e.target.closest('.gnames li[data-id]');if(!li)return;
+  e.preventDefault();const t=e.changedTouches[0];dgStart(li,t.clientX,t.clientY,t.identifier);
 },{passive:false});
-async function dgEnd(e,cancel){
-  if(!dg||(e&&e.pointerId!==dg.pid))return;const d=dg;dg=null;cancelAnimationFrame(d.raf);
+document.addEventListener('touchmove',e=>{
+  if(!dg)return;const t=[...e.changedTouches].find(t=>t.identifier===dg.tid);if(!t)return;
+  e.preventDefault();dgMove(t.clientX,t.clientY);
+},{passive:false});
+document.addEventListener('touchend',e=>{if(dg&&[...e.changedTouches].some(t=>t.identifier===dg.tid))dgEnd(false)});
+document.addEventListener('touchcancel',e=>{if(dg&&[...e.changedTouches].some(t=>t.identifier===dg.tid))dgEnd(true)});
+// 電腦滑鼠
+$('#ngroups').addEventListener('pointerdown',e=>{
+  if(e.pointerType==='touch'||!nDrag||dg)return;const li=e.target.closest('.gnames li[data-id]');if(!li)return;
+  e.preventDefault();dgStart(li,e.clientX,e.clientY,'m');
+});
+addEventListener('pointermove',e=>{if(dg&&dg.tid==='m'){e.preventDefault();dgMove(e.clientX,e.clientY)}});
+addEventListener('pointerup',e=>{if(dg&&dg.tid==='m')dgEnd(false)});
+async function dgEnd(cancel){
+  if(!dg)return;const d=dg;dg=null;cancelAnimationFrame(d.raf);
   d.ghost&&d.ghost.remove();d.li.classList.remove('dragging');dgClear();
   if(cancel||!d.on||!d.tgt)return;
   const n=nAll.find(x=>x.id===d.id);if(!n)return;
@@ -699,8 +715,7 @@ async function dgEnd(e,cancel){
   await nRender();const el=document.querySelector('.gnames li[data-id="'+CSS.escape(d.id)+'"]');
   if(el){el.classList.add('moved');setTimeout(()=>el.classList.remove('moved'),600)}
 }
-addEventListener('pointerup',e=>dgEnd(e,false));
-addEventListener('pointercancel',e=>dgEnd(e,true));
+
 $('#ngroups').addEventListener('click',async e=>{
   const li=e.target.closest('li[data-id]');
   if(nDrag&&e.target.closest('.gnames')){e.preventDefault();return}   // 拖曳模式：點標題不動作
