@@ -34,6 +34,8 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--pink);outline-o
 #mgrid{flex:1;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:repeat(8,minmax(56px,1fr));gap:10px;padding:12px max(12px,env(safe-area-inset-right)) max(12px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left))}
 #mgrid button{border:1px solid #a9d3f5;border-radius:12px;background:#dceeff;color:#0a2540;font-size:18px;font-weight:600;cursor:pointer;box-shadow:0 2px 0 #a9d3f5;padding:8px}
 #mgrid button:hover{background:#c9e5ff}
+#mgrid button[data-m="0"],#mgrid button[data-m="1"]{background:#ffe3c7;border-color:#f6c99b;box-shadow:0 2px 0 #f6c99b}
+#mgrid button[data-m="0"]:hover,#mgrid button[data-m="1"]:hover{background:#ffd4a8}
 #mgrid button:active{transform:translateY(2px);box-shadow:none}
 #bye{position:fixed;inset:0;z-index:50;background:var(--sea);color:#fff;display:none;place-items:center;text-align:center;padding:24px}
 #bye.show{display:grid}
@@ -87,7 +89,7 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--pink);outline-o
 .wr.lose{background:#fde8ec}.wr.lose .wl,.wr.lose .wm{color:#c0284f}
 .wr.tie .wl,.wr.tie .wm{color:#6b7280}
 </style>
-  <header id="gbar"><div class="in"><button id="gback">回功能區</button><h1>打球計分</h1></div></header>
+  <header id="gbar"><div class="in"><button id="gback">回功能區</button><h1>計算工具</h1></div></header>
   <div id="gbody">
     <div id="gin">
       <label>1.<input data-g="0"></label>
@@ -129,6 +131,10 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--pink);outline-o
 .gnames li.haslk a{display:block;padding:8px 6px;color:#8a3d00;text-decoration:none;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .gnames li.haslk a::after{content:" ↗";font-weight:400}
 .gnames li.haslk:hover{background:#ffdcb5}
+#ngroups.moving .gnames li{cursor:ns-resize;outline:1px dashed #9fd0d8;outline-offset:-2px}
+#ngroups.moving .gnames li.haslk a{pointer-events:none}
+.gnames li.moved{background:#ffd6e2!important}
+#nbar .chk.mv{background:#ffffff10}
 #nbar .chk{display:flex;align-items:center;gap:8px}
 #nbar .chk input{width:20px;height:20px;margin:0;accent-color:#ff5c8a}
 .ncard.hl{box-shadow:0 0 0 3px #ff5c8a}
@@ -189,7 +195,7 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--pink);outline-o
 
   <div class="nmodal" id="ned"><div class="nbox">
     <h2 id="nedt">新增筆記</h2>
-    <label for="nname">圖片名稱</label><input type="text" id="nname" maxlength="100">
+    <label for="nname">標題名稱</label><input type="text" id="nname" maxlength="100">
     <label>圖片</label>
     <div id="npaste" contenteditable="true" spellcheck="false"></div>
     <div class="nimgops">
@@ -213,16 +219,17 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--pink);outline-o
     <h2 id="nhelpt">使用說明</h2>
     <ol>
       <li><b>群組</b>：共 20 個群組。點群組進入，裡面可以放多筆筆記。藍色數字是該群組的筆記數。</li>
-      <li><b>顯示圖片名稱</b>：在群組畫面勾選「顯示圖片名稱」，每個群組下方會列出裡面的圖片名稱（依新增順序，最新的在最後）；這個勾選會記住，下次打開仍有效。<br>・<b>橘底</b>（有 ↗）的名稱有連結：點下去直接前往連結。<br>・<b>白底</b>的名稱沒有連結：點下去會進入該群組、捲到那一筆，並把圖片名稱複製到剪貼簿。</li>
+      <li><b>顯示標題</b>：在群組畫面勾選「顯示標題」，每個群組下方會列出裡面的標題名稱（依新增順序，最新的在最後）；這個勾選會記住，下次打開仍有效。<br>・<b>橘底</b>（有 ↗）的名稱有連結：點下去直接前往連結。<br>・<b>白底</b>的名稱沒有連結：點下去會進入該群組、捲到那一筆，並把標題名稱複製到剪貼簿。</li>
+      <li><b>上移／下移</b>：勾選「顯示標題」後，右邊會出現「上移」「下移」（只能勾其中一個）。勾「上移」時，點群組下方的標題名稱就把它往上移一格；勾「下移」就往下移一格。群組內的筆記順序也會跟著改。要恢復一般點選，把勾取消即可；重新勾選「顯示標題」時，上移／下移會自動清除。</li>
       <li><b>改群組名稱</b>：在群組畫面按「改名稱」，直接輸入，再按「完成」。</li>
-      <li><b>新增</b>：進入群組後按「＋新增」，填寫圖片名稱、圖片、簡介1（一行）、簡介2（多行），按「儲存」。</li>
+      <li><b>新增</b>：進入群組後按「＋新增」，填寫標題名稱、圖片、簡介1（一行）、簡介2（多行），按「儲存」。</li>
       <li><b>放圖片</b>：
         <br>・按「選擇圖片／拍照」，可從相簿選或直接拍照；
         <br>・或先在別處「拷貝」圖片，再長按虛線框選「貼上」（電腦可按 Ctrl+V 或把圖片拖進框內）。
         <br>圖片會自動縮小（長邊 1600px）以節省空間。</li>
       <li><b>顯示</b>：上方「顯示」可勾選要看的欄位：名稱、圖片、簡介1、簡介2，全部或部分顯示，設定會記住。</li>
-      <li><b>複製</b>：在群組內直接點「圖片名稱」「圖片」「簡介1」「簡介2」「連結」任一項，就會複製到剪貼簿（點到的地方會閃一下），再到其他 App 貼上即可。</li>
-      <li><b>貼上連結</b>：按連結欄下方的「貼上連結」可把剪貼簿內容放進連結欄（iPhone 會跳出「貼上」，點一下即可）。若「圖片名稱」或「圖片」還是空的，會自動嘗試從 YouTube、Google 地圖、Uber Eats 的連結找出標題和第一張圖；找到後仍可手動修改。抓不到時（例如 Google 地圖短網址），請手動輸入。</li>
+      <li><b>複製</b>：在群組內直接點「標題名稱」「圖片」「簡介1」「簡介2」「連結」任一項，就會複製到剪貼簿（點到的地方會閃一下），再到其他 App 貼上即可。</li>
+      <li><b>貼上連結</b>：按連結欄下方的「貼上連結」可把剪貼簿內容放進連結欄（iPhone 會跳出「貼上」，點一下即可）。若「標題名稱」或「圖片」還是空的，會自動嘗試從 YouTube、Google 地圖、Uber Eats 的連結找出標題和第一張圖；找到後仍可手動修改。抓不到時（例如 Google 地圖短網址），請手動輸入。</li>
       <li><b>連結／前往</b>：在「連結」欄貼上網址，或整段含網址的文字（例如外送推薦訊息）。筆記下方會出現「前往」，按下就開啟那個網址；若手機有對應的 App（如 Uber Eats），可能會直接開 App。</li>
       <li><b>編輯／刪除</b>：每筆筆記下方有「編輯」「刪除」。刪除前會再確認一次，刪除後無法復原。</li>
       <li><b>注意</b>：資料只存在這支手機的這個瀏覽器（或主畫面 App）裡。刪掉主畫面 App 或清除 Safari 網站資料，筆記與圖片會一起消失；重要圖片請另外保存。</li>
@@ -439,7 +446,7 @@ applyTwo();
 // 圖片筆記類分頁：4 本功能相同、資料各自獨立（第 0 本沿用原「圖片筆記」的資料）
 // 新增請加在最後面（順序代表資料編號，不可插入或調換）
 const BOOKS=['餐廳管理','球場地圖','圖片筆記','最愛影片','餐廳地圖'];
-const MENU=['生活紀錄','打球計分',...BOOKS];while(MENU.length<16)MENU.push('');
+const MENU=['三層紀錄','計算工具',...BOOKS];while(MENU.length<16)MENU.push('');
 const acts={0:()=>show('tool'),1:()=>show('golf')};
 BOOKS.forEach((_,k)=>acts[2+k]=()=>{nBook=k;nLoadMeta();show('notes')});
 $('#mgrid').innerHTML=MENU.map((t,i)=>'<button data-m="'+i+'" aria-label="'+(t?esc(t):'功能 '+(i+1)+'（未設定）')+'">'+esc(t)+'</button>').join('');
@@ -578,9 +585,11 @@ async function nRender(){
   const head=$('#nhead');
   $('#nshow').hidden=nGroup<0;
   if(nGroup<0){
-    head.innerHTML='<button class="main" id="nback">回功能區</button><h1>'+esc(BOOKS[nBook])+'</h1><button id="nren">'+(nRename?'完成':'改名稱')+'</button><button id="nhelpb">說明</button><label class="chk"><input type="checkbox" id="nsn"'+(nMeta.names?' checked':'')+'> 顯示圖片名稱</label>';
+    head.innerHTML='<button class="main" id="nback">回功能區</button><h1>'+esc(BOOKS[nBook])+'</h1><button id="nren">'+(nRename?'完成':'改名稱')+'</button><button id="nhelpb">說明</button><label class="chk"><input type="checkbox" id="nsn"'+(nMeta.names?' checked':'')+'> 顯示標題</label>'
+      +(nMeta.names?'<label class="chk mv"><input type="checkbox" id="nmu"'+(nMove==='up'?' checked':'')+'> 上移</label><label class="chk mv"><input type="checkbox" id="nmd"'+(nMove==='down'?' checked':'')+'> 下移</label>':'');
     $('#nlist').innerHTML='';
     $('#ngroups').classList.toggle('withnames',!!nMeta.names&&!nRename);
+    $('#ngroups').classList.toggle('moving',!!nMove&&!!nMeta.names&&!nRename);
     $('#ngroups').innerHTML=nMeta.groups.map((g,i)=>{
       const c=nAll.filter(n=>n.g===i).length;
       return nRename?'<div class="gi"><input data-gi="'+i+'" value="'+esc(g)+'" maxlength="30" aria-label="群組 '+(i+1)+' 名稱"></div>'
@@ -590,7 +599,7 @@ async function nRender(){
     head.innerHTML='<button class="main" id="nup">回群組</button><h1>'+esc(nMeta.groups[nGroup]||'')+'</h1><button class="add" id="nadd">＋新增</button><button id="nhelpb">說明</button>';
     $('#ngroups').innerHTML='';
     document.querySelectorAll('#nshow input').forEach(i=>i.checked=nMeta.show[i.dataset.f]);
-    const list=nAll.filter(n=>n.g===nGroup).sort((a,b)=>a.t-b.t),S=nMeta.show;
+    const list=nAll.filter(n=>n.g===nGroup).sort(nCmp),S=nMeta.show;
     $('#nlist').innerHTML=list.length?list.map(n=>{
       let h='<article class="ncard" data-id="'+esc(n.id)+'">';
       if(S.name&&n.name)h+='<h3>'+esc(n.name)+'</h3>';
@@ -619,16 +628,38 @@ document.querySelectorAll('#nshow input').forEach(i=>i.addEventListener('change'
 // 群組
 // 從連結欄文字抓出第一個 http(s) 網址
 function nUrl(t){const m=(t||'').match(/https?:\/\/[^\s<>"'）」]+/i);return m?m[0].replace(/[.,;:!?。，、]+$/,''):''}
-// 群組下方的圖片名稱列表（新的在上，沒名稱的不列）
+// 排序：o = 手動排序值（上移／下移後才有），沒有就用建立時間 t
+const nKeyOf=n=>n.o!=null?n.o:n.t,nCmp=(a,b)=>nKeyOf(a)-nKeyOf(b);
+let nMove='';   // '' | 'up' | 'down'
+// 群組下方的標題名稱列表（依順序，沒名稱的不列）
 function nNames(i){
-  const L=nAll.filter(n=>n.g===i&&n.name).sort((a,b)=>a.t-b.t);
+  const L=nAll.filter(n=>n.g===i&&n.name).sort(nCmp);
   return L.length?'<ul class="gnames">'+L.map(n=>{const u=nUrl(n.lk);
-    return u?'<li class="haslk"><a href="'+esc(u)+'" target="_blank" rel="noopener">'+esc(n.name)+'</a></li>'
+    return u?'<li class="haslk" data-g="'+i+'" data-id="'+esc(n.id)+'"><a href="'+esc(u)+'" target="_blank" rel="noopener">'+esc(n.name)+'</a></li>'
       :'<li data-g="'+i+'" data-id="'+esc(n.id)+'">'+esc(n.name)+'</li>'}).join('')+'</ul>':'';
 }
-$('#nhead').addEventListener('change',e=>{if(e.target.id==='nsn'){nMeta.names=e.target.checked;nSaveMeta();nRender()}});
+$('#nhead').addEventListener('change',e=>{
+  const id=e.target.id;
+  if(id==='nsn'){nMeta.names=e.target.checked;nMove='';nSaveMeta();nRender()}   // 顯示標題打勾時，上移下移一律清除
+  else if(id==='nmu'||id==='nmd'){const v=id==='nmu'?'up':'down';nMove=e.target.checked?v:'';
+    $('#nmu').checked=nMove==='up';$('#nmd').checked=nMove==='down';$('#ngroups').classList.toggle('moving',!!nMove)}
+});
+// 上移／下移：與同群組清單中相鄰的那一筆交換順序
+async function nMoveItem(id,dir){
+  const n=nAll.find(x=>x.id===id);if(!n)return;
+  const L=nAll.filter(x=>x.g===n.g&&x.name).sort(nCmp),i=L.indexOf(n),j=dir==='up'?i-1:i+1;
+  if(j<0||j>=L.length)return;
+  const m=L[j],a=nKeyOf(n),b=nKeyOf(m);
+  n.o=b;m.o=a;if(a===b)n.o=b+(dir==='up'?-1:1);
+  try{await nPut(n);await nPut(m)}catch(e){toast('移動失敗');return}
+  await nRender();
+  const el=document.querySelector('.gnames li[data-id="'+CSS.escape(id)+'"]');
+  if(el){el.classList.add('moved');setTimeout(()=>el.classList.remove('moved'),500)}
+}
 $('#ngroups').addEventListener('click',async e=>{
   const li=e.target.closest('li[data-id]');
+  if(li&&nMove){e.preventDefault();nMoveItem(li.dataset.id,nMove);return}
+  if(li&&li.classList.contains('haslk'))return;   // 有連結：讓 <a> 直接前往
   if(li){navigator.clipboard?.writeText(li.textContent).catch(()=>{});nGroup=+li.dataset.g;await nRender();const c=document.querySelector('.ncard[data-id="'+CSS.escape(li.dataset.id)+'"]');
     if(c){c.scrollIntoView({block:'center'});c.classList.add('hl');setTimeout(()=>c.classList.remove('hl'),1500)}return}
   const b=e.target.closest('button[data-g]');if(b){nGroup=+b.dataset.g;nRender();scrollTo(0,0)}});
