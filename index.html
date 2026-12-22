@@ -599,6 +599,7 @@ function nErr(m){const e=$('#nerr');e.textContent=m;e.style.display=m?'block':'n
 async function nLoad(){try{nAll=(await nGetAll()||[]).filter(n=>(n.b||0)===nBook);nErr('')}catch(e){nAll=[];nErr('這個瀏覽器無法使用圖片儲存（IndexedDB），筆記無法保存。')}}
 
 async function nRender(){
+  if(typeof dgReset==='function'&&!(dg&&dg.on))dgReset();
   await nLoad();
   nUrls.forEach(u=>URL.revokeObjectURL(u));nUrls=[];
   const head=$('#nhead');
@@ -678,7 +679,10 @@ function dgTarget(x,y){
 function dgAuto(){if(!dg||!dg.on)return;const y=dg.y,h=innerHeight;if(y<90)scrollBy(0,-14);else if(y>h-70)scrollBy(0,14);
   if(y<90||y>h-70)dg.tgt=dgTarget(dg.x,y);dg.raf=requestAnimationFrame(dgAuto)}
 // 開始／移動共用（手指用 Touch Events，滑鼠用 Pointer Events）
-function dgStart(li,x,y,id){dg={li,id:li.dataset.id,x0:x,y0:y,x,y,on:false,tgt:null,tid:id}}
+// 重置：清掉殘留的拖曳狀態、幽靈標籤、插入線（避免卡住後之後都拖不動）
+function dgReset(){if(dg){cancelAnimationFrame(dg.raf);dg.li&&dg.li.classList.remove('dragging')}dg=null;
+  document.querySelectorAll('#nghost').forEach(x=>x.remove());document.querySelectorAll('.gnames li.dragging').forEach(x=>x.classList.remove('dragging'));dgClear()}
+function dgStart(li,x,y,id){dgReset();dg={li,id:li.dataset.id,x0:x,y0:y,x,y,on:false,tgt:null,tid:id,t:Date.now()}}
 function dgMove(x,y){
   dg.x=x;dg.y=y;
   if(!dg.on){if(Math.hypot(x-dg.x0,y-dg.y0)<6)return;dg.on=true;dg.li.classList.add('dragging');
@@ -688,24 +692,29 @@ function dgMove(x,y){
 }
 // iPhone：touchstart 時立刻 preventDefault，擋掉捲動、長按選字、系統拖放
 $('#ngroups').addEventListener('touchstart',e=>{
-  if(!nDrag||dg)return;const li=e.target.closest('.gnames li[data-id]');if(!li)return;
+  if(!nDrag)return;const li=e.target.closest('.gnames li[data-id]');if(!li)return;
+  if(e.touches.length>1){dgReset();return}          // 兩指以上不拖
+  if(!e.cancelable)return;                           // 畫面還在慣性捲動：這一下先停住捲動，再按一次即可
   e.preventDefault();const t=e.changedTouches[0];dgStart(li,t.clientX,t.clientY,t.identifier);
 },{passive:false});
 document.addEventListener('touchmove',e=>{
-  if(!dg)return;const t=[...e.changedTouches].find(t=>t.identifier===dg.tid);if(!t)return;
+  if(!dg||dg.tid==='m')return;const t=[...e.changedTouches].find(t=>t.identifier===dg.tid);
+  if(!t){if(![...e.touches].some(x=>x.identifier===dg.tid))dgReset();return}
   e.preventDefault();dgMove(t.clientX,t.clientY);
 },{passive:false});
-document.addEventListener('touchend',e=>{if(dg&&[...e.changedTouches].some(t=>t.identifier===dg.tid))dgEnd(false)});
-document.addEventListener('touchcancel',e=>{if(dg&&[...e.changedTouches].some(t=>t.identifier===dg.tid))dgEnd(true)});
+document.addEventListener('touchend',e=>{if(dg&&dg.tid!=='m'&&([...e.changedTouches].some(t=>t.identifier===dg.tid)||e.touches.length===0))dgEnd(false)});
+document.addEventListener('touchcancel',e=>{if(dg&&dg.tid!=='m')dgEnd(true)});
+// 切到背景、換頁時也重置
+document.addEventListener('visibilitychange',dgReset);
 // 電腦滑鼠
 $('#ngroups').addEventListener('pointerdown',e=>{
-  if(e.pointerType==='touch'||!nDrag||dg)return;const li=e.target.closest('.gnames li[data-id]');if(!li)return;
+  if(e.pointerType==='touch'||!nDrag)return;const li=e.target.closest('.gnames li[data-id]');if(!li)return;
   e.preventDefault();dgStart(li,e.clientX,e.clientY,'m');
 });
 addEventListener('pointermove',e=>{if(dg&&dg.tid==='m'){e.preventDefault();dgMove(e.clientX,e.clientY)}});
 addEventListener('pointerup',e=>{if(dg&&dg.tid==='m')dgEnd(false)});
 async function dgEnd(cancel){
-  if(!dg)return;const d=dg;dg=null;cancelAnimationFrame(d.raf);
+  if(!dg)return;const d=dg;dg=null;cancelAnimationFrame(d.raf);document.querySelectorAll('#nghost').forEach(x=>x.remove());
   d.ghost&&d.ghost.remove();d.li.classList.remove('dragging');dgClear();
   if(cancel||!d.on||!d.tgt)return;
   const n=nAll.find(x=>x.id===d.id);if(!n)return;
