@@ -131,8 +131,14 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--pink);outline-o
 .gnames li.haslk a{display:block;padding:8px 6px;color:#8a3d00;text-decoration:none;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .gnames li.haslk a::after{content:" ↗";font-weight:400}
 .gnames li.haslk:hover{background:#ffdcb5}
-#ngroups.moving .gnames li{cursor:ns-resize;outline:1px dashed #9fd0d8;outline-offset:-2px}
-#ngroups.moving .gnames li.haslk a{pointer-events:none}
+#ngroups.dragmode .gnames li{cursor:grab;outline:1px dashed #9fd0d8;outline-offset:-2px;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+#ngroups.dragmode .gnames li.haslk a{pointer-events:none}
+#ngroups.dragmode .gnames li::before{content:"≡ ";color:#7aa9b1}
+.gnames li.dragging{opacity:.3}
+.gnames li.ins-before{box-shadow:inset 0 3px 0 #ff5c8a}
+.gnames li.ins-after{box-shadow:inset 0 -3px 0 #ff5c8a}
+.gw.drop>button{background:#ffd6e2;border-color:#ff5c8a}
+#nghost{position:fixed;z-index:80;pointer-events:none;background:#fff;border:2px solid #ff5c8a;border-radius:8px;padding:8px 10px;font-size:15px;box-shadow:0 8px 20px #0004;max-width:70vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;transform:translate(-50%,-120%)}
 .gnames li.moved{background:#ffd6e2!important}
 #nbar .chk.mv{background:#ffffff10}
 #nbar .chk{display:flex;align-items:center;gap:8px}
@@ -149,7 +155,11 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--pink);outline-o
 .ncard .i2{margin:6px 14px 0;white-space:pre-wrap;overflow-wrap:anywhere;color:#374151}
 .ncard .lk{margin:8px 14px 0;padding:8px 10px;background:#eef7f8;border-left:3px solid #2bb3c7;white-space:pre-wrap;overflow-wrap:anywhere;font-size:14px;color:#134e5e}
 .ncard .ops a{flex:1;min-height:44px;border-radius:8px;background:#134e5e;color:#fff;font-weight:600;display:grid;place-items:center;text-decoration:none}
-.ncard .ops{display:flex;gap:8px;padding:12px 14px;margin-top:auto}
+.ncard .ops{display:flex;flex-wrap:wrap;gap:8px;padding:12px 14px;margin-top:auto}
+.ncard .ops>*{flex:1 1 28%}
+.ncard .ops button:disabled{opacity:.4;cursor:default}
+.ncard .ops .cp.on{background:#134e5e;color:#fff;border-color:#134e5e}
+#nedp{float:right;margin-top:-4px;min-height:40px;padding:0 14px;border-radius:8px;border:1px solid #134e5e;background:#e3f3f5;color:#134e5e;font-weight:600;cursor:pointer}
 .ncard .ops button{flex:1;min-height:44px;border-radius:8px;border:1px solid #cfe3e6;background:#f3f8f9;color:#134e5e;font-weight:600;cursor:pointer}
 .ncard .ops .del{color:#c0284f;border-color:#f0c4cf;background:#fff4f6}
 .nempty{padding:40px 16px;text-align:center;color:#5b6b70}
@@ -194,7 +204,7 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--pink);outline-o
   </div>
 
   <div class="nmodal" id="ned"><div class="nbox">
-    <h2 id="nedt">新增筆記</h2>
+    <button id="nedp" hidden>貼上</button><h2 id="nedt">新增筆記</h2>
     <label for="nname">標題名稱</label><input type="text" id="nname" maxlength="100">
     <label>圖片</label>
     <div id="npaste" contenteditable="true" spellcheck="false"></div>
@@ -210,7 +220,7 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--pink);outline-o
   </div></div>
 
   <div class="nmodal" id="ncf"><div class="nbox">
-    <h2>確定刪除？</h2>
+    <h2 id="ncft">確定刪除？</h2>
     <p id="ncfm" style="margin:0;color:#374151"></p>
     <div class="nrow"><button id="ncfn">取消</button><button class="danger" id="ncfy">刪除</button></div>
   </div></div>
@@ -220,7 +230,7 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--pink);outline-o
     <ol>
       <li><b>群組</b>：共 20 個群組。點群組進入，裡面可以放多筆筆記。藍色數字是該群組的筆記數。</li>
       <li><b>顯示標題</b>：在群組畫面勾選「顯示標題」，每個群組下方會列出裡面的標題名稱（依新增順序，最新的在最後）；這個勾選會記住，下次打開仍有效。<br>・<b>橘底</b>（有 ↗）的名稱有連結：點下去直接前往連結。<br>・<b>白底</b>的名稱沒有連結：點下去會進入該群組、捲到那一筆，並把標題名稱複製到剪貼簿。</li>
-      <li><b>上移／下移</b>：勾選「顯示標題」後，右邊會出現「上移」「下移」（只能勾其中一個）。勾「上移」時，點群組下方的標題名稱就把它往上移一格；勾「下移」就往下移一格。群組內的筆記順序也會跟著改。要恢復一般點選，把勾取消即可；重新勾選「顯示標題」時，上移／下移會自動清除。</li>
+      <li><b>拖曳排序</b>：勾選「顯示標題」後，右邊會出現「拖曳」。勾選「拖曳」後，用手指按住群組下方的標題名稱拖動：<br>・拖到同群組其他標題之間（出現粉紅線）放開，就插到那個位置；<br>・拖到另一個群組的按鈕或清單上（按鈕變粉紅）放開，就移到那個群組；<br>・拖到畫面上緣／下緣會自動捲動；拖到群組外放開則不移動。<br>拖曳模式下點標題不會前往連結或跳頁；排完把「拖曳」取消即可。重新勾選「顯示標題」時，「拖曳」會自動取消。</li>
       <li><b>改群組名稱</b>：在群組畫面按「改名稱」，直接輸入，再按「完成」。</li>
       <li><b>新增</b>：進入群組後按「＋新增」，填寫標題名稱、圖片、簡介1（一行）、簡介2（多行），按「儲存」。</li>
       <li><b>放圖片</b>：
@@ -232,6 +242,7 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--pink);outline-o
       <li><b>貼上連結</b>：按連結欄下方的「貼上連結」可把剪貼簿內容放進連結欄（iPhone 會跳出「貼上」，點一下即可）。若「標題名稱」或「圖片」還是空的，會自動嘗試從 YouTube、Google 地圖、Uber Eats 的連結找出標題和第一張圖；找到後仍可手動修改。抓不到時（例如 Google 地圖短網址），請手動輸入。</li>
       <li><b>連結／前往</b>：在「連結」欄貼上網址，或整段含網址的文字（例如外送推薦訊息）。筆記下方會出現「前往」，按下就開啟那個網址；若手機有對應的 App（如 Uber Eats），可能會直接開 App。</li>
       <li><b>編輯／刪除</b>：每筆筆記下方有「編輯」「刪除」。刪除前會再確認一次，刪除後無法復原。</li>
+      <li><b>複製／貼上</b>：按某一筆的「複製」（按鈕會變深色），記下整筆內容：標題名稱、圖片、簡介1、簡介2、連結。<br>・到任何分頁、任何群組的另一筆按「貼上」，確認後會用複製的內容<b>取代</b>那一筆。<br>・或在任何群組按「＋新增」，新增視窗右上角按「貼上」帶入內容再儲存，就是新增一筆副本。<br>・要「移動」到別處：貼上後，回原處把原本那筆刪除即可。</li>
       <li><b>注意</b>：資料只存在這支手機的這個瀏覽器（或主畫面 App）裡。刪掉主畫面 App 或清除 Safari 網站資料，筆記與圖片會一起消失；重要圖片請另外保存。</li>
     </ol>
     <div class="nrow"><button class="pri" id="nhelpc">知道了</button></div>
@@ -573,6 +584,10 @@ const nDB=new Promise((res,rej)=>{try{const r=indexedDB.open('imgNotes',1);r.onu
 nDB.catch(()=>{});
 function nTx(mode,fn){return nDB.then(db=>new Promise((res,rej)=>{const t=db.transaction('notes',mode),q=fn(t.objectStore('notes'));t.oncomplete=()=>res(q&&q.result);t.onerror=()=>rej(t.error);t.onabort=()=>rej(t.error)}))}
 const nGetAll=()=>nTx('readonly',s=>s.getAll());
+const nGetOne=id=>nTx('readonly',s=>s.get(id));
+// 複製暫存：只記住來源筆記 id（跨分頁、關閉 App 後仍有效）
+const CK='imgNotes.clip';let nClip='';try{nClip=localStorage.getItem(CK)||''}catch(e){}
+const nSetClip=id=>{nClip=id;try{localStorage.setItem(CK,id)}catch(e){}};
 const nPut=o=>nTx('readwrite',s=>s.put(o));
 const nDel=id=>nTx('readwrite',s=>s.delete(id));
 function nErr(m){const e=$('#nerr');e.textContent=m;e.style.display=m?'block':'none'}
@@ -586,10 +601,10 @@ async function nRender(){
   $('#nshow').hidden=nGroup<0;
   if(nGroup<0){
     head.innerHTML='<button class="main" id="nback">回功能區</button><h1>'+esc(BOOKS[nBook])+'</h1><button id="nren">'+(nRename?'完成':'改名稱')+'</button><button id="nhelpb">說明</button><label class="chk"><input type="checkbox" id="nsn"'+(nMeta.names?' checked':'')+'> 顯示標題</label>'
-      +(nMeta.names?'<label class="chk mv"><input type="checkbox" id="nmu"'+(nMove==='up'?' checked':'')+'> 上移</label><label class="chk mv"><input type="checkbox" id="nmd"'+(nMove==='down'?' checked':'')+'> 下移</label>':'');
+      +(nMeta.names?'<label class="chk mv"><input type="checkbox" id="ndg"'+(nDrag?' checked':'')+'> 拖曳</label>':'');
     $('#nlist').innerHTML='';
     $('#ngroups').classList.toggle('withnames',!!nMeta.names&&!nRename);
-    $('#ngroups').classList.toggle('moving',!!nMove&&!!nMeta.names&&!nRename);
+    $('#ngroups').classList.toggle('dragmode',nDrag&&!!nMeta.names&&!nRename);
     $('#ngroups').innerHTML=nMeta.groups.map((g,i)=>{
       const c=nAll.filter(n=>n.g===i).length;
       return nRename?'<div class="gi"><input data-gi="'+i+'" value="'+esc(g)+'" maxlength="30" aria-label="群組 '+(i+1)+' 名稱"></div>'
@@ -608,7 +623,8 @@ async function nRender(){
       if(S.i2&&n.i2)h+='<p class="i2">'+esc(n.i2)+'</p>';
       if(S.lk&&n.lk)h+='<p class="lk">'+esc(n.lk)+'</p>';
       const url=nUrl(n.lk);
-      return h+'<div class="ops">'+(url?'<a href="'+esc(url)+'" target="_blank" rel="noopener">前往</a>':'')+'<button data-ed>編輯</button><button class="del" data-del>刪除</button></div></article>'}).join('')
+      return h+'<div class="ops">'+(url?'<a href="'+esc(url)+'" target="_blank" rel="noopener">前往</a>':'')+'<button data-ed>編輯</button><button class="del" data-del>刪除</button>'
+        +'<button class="cp'+(nClip===n.id?' on':'')+'" data-cp>'+(nClip===n.id?'已複製':'複製')+'</button><button data-ps'+(nClip&&nClip!==n.id?'':' disabled')+'>貼上</button></div></article>'}).join('')
       :'<p class="nempty">這個群組還沒有筆記，按右上「＋新增」開始。</p>';
   }
 }
@@ -628,9 +644,9 @@ document.querySelectorAll('#nshow input').forEach(i=>i.addEventListener('change'
 // 群組
 // 從連結欄文字抓出第一個 http(s) 網址
 function nUrl(t){const m=(t||'').match(/https?:\/\/[^\s<>"'）」]+/i);return m?m[0].replace(/[.,;:!?。，、]+$/,''):''}
-// 排序：o = 手動排序值（上移／下移後才有），沒有就用建立時間 t
+// 排序：o = 手動排序值（拖曳後才有），沒有就用建立時間 t
 const nKeyOf=n=>n.o!=null?n.o:n.t,nCmp=(a,b)=>nKeyOf(a)-nKeyOf(b);
-let nMove='';   // '' | 'up' | 'down'
+let nDrag=false;   // 拖曳模式
 // 群組下方的標題名稱列表（依順序，沒名稱的不列）
 function nNames(i){
   const L=nAll.filter(n=>n.g===i&&n.name).sort(nCmp);
@@ -640,25 +656,54 @@ function nNames(i){
 }
 $('#nhead').addEventListener('change',e=>{
   const id=e.target.id;
-  if(id==='nsn'){nMeta.names=e.target.checked;nMove='';nSaveMeta();nRender()}   // 顯示標題打勾時，上移下移一律清除
-  else if(id==='nmu'||id==='nmd'){const v=id==='nmu'?'up':'down';nMove=e.target.checked?v:'';
-    $('#nmu').checked=nMove==='up';$('#nmd').checked=nMove==='down';$('#ngroups').classList.toggle('moving',!!nMove)}
+  if(id==='nsn'){nMeta.names=e.target.checked;nDrag=false;nSaveMeta();nRender()}   // 顯示標題打勾時，拖曳一律取消
+  else if(id==='ndg'){nDrag=e.target.checked;$('#ngroups').classList.toggle('dragmode',nDrag)}
 });
-// 上移／下移：與同群組清單中相鄰的那一筆交換順序
-async function nMoveItem(id,dir){
-  const n=nAll.find(x=>x.id===id);if(!n)return;
-  const L=nAll.filter(x=>x.g===n.g&&x.name).sort(nCmp),i=L.indexOf(n),j=dir==='up'?i-1:i+1;
-  if(j<0||j>=L.length)return;
-  const m=L[j],a=nKeyOf(n),b=nKeyOf(m);
-  n.o=b;m.o=a;if(a===b)n.o=b+(dir==='up'?-1:1);
-  try{await nPut(n);await nPut(m)}catch(e){toast('移動失敗');return}
-  await nRender();
-  const el=document.querySelector('.gnames li[data-id="'+CSS.escape(id)+'"]');
-  if(el){el.classList.add('moved');setTimeout(()=>el.classList.remove('moved'),500)}
+// ----- 拖曳排序（觸控與滑鼠都用 Pointer Events；iPhone 不支援 HTML5 拖放） -----
+let dg=null;   // {li,id,x0,y0,on,ghost,tgt:{g,before,li,gw},raf}
+function dgClear(){document.querySelectorAll('.ins-before,.ins-after').forEach(x=>x.classList.remove('ins-before','ins-after'));document.querySelectorAll('.gw.drop').forEach(x=>x.classList.remove('drop'))}
+function dgTarget(x,y){
+  dgClear();const el=document.elementFromPoint(x,y),gw=el&&el.closest('#ngroups .gw');if(!gw)return null;
+  const g=+gw.querySelector('button[data-g]').dataset.g;
+  const lis=[...gw.querySelectorAll('.gnames li[data-id]')].filter(l=>l!==dg.li);
+  const over=el.closest('.gnames li[data-id]');
+  if(over&&over!==dg.li){const r=over.getBoundingClientRect(),before=y<r.top+r.height/2;over.classList.add(before?'ins-before':'ins-after');
+    const i=lis.indexOf(over);return {g,idx:before?i:i+1}}
+  gw.classList.add('drop');return {g,idx:lis.length};   // 群組按鈕或空白處：放到最後
 }
+function dgAuto(){if(!dg||!dg.on)return;const y=dg.y,h=innerHeight;if(y<90)scrollBy(0,-14);else if(y>h-70)scrollBy(0,14);
+  if(y<90||y>h-70)dg.tgt=dgTarget(dg.x,y);dg.raf=requestAnimationFrame(dgAuto)}
+$('#ngroups').addEventListener('pointerdown',e=>{
+  if(!nDrag||dg)return;const li=e.target.closest('.gnames li[data-id]');if(!li)return;
+  e.preventDefault();dg={li,id:li.dataset.id,x0:e.clientX,y0:e.clientY,x:e.clientX,y:e.clientY,on:false,tgt:null,pid:e.pointerId};
+  try{li.setPointerCapture(e.pointerId)}catch(x){}
+});
+addEventListener('pointermove',e=>{
+  if(!dg||e.pointerId!==dg.pid)return;dg.x=e.clientX;dg.y=e.clientY;
+  if(!dg.on){if(Math.hypot(dg.x-dg.x0,dg.y-dg.y0)<6)return;dg.on=true;dg.li.classList.add('dragging');
+    const gh=document.createElement('div');gh.id='nghost';gh.textContent=dg.li.textContent;document.body.appendChild(gh);dg.ghost=gh;
+    navigator.vibrate?.(15);dg.raf=requestAnimationFrame(dgAuto)}
+  e.preventDefault();dg.ghost.style.left=dg.x+'px';dg.ghost.style.top=dg.y+'px';dg.tgt=dgTarget(dg.x,dg.y);
+},{passive:false});
+async function dgEnd(e,cancel){
+  if(!dg||(e&&e.pointerId!==dg.pid))return;const d=dg;dg=null;cancelAnimationFrame(d.raf);
+  d.ghost&&d.ghost.remove();d.li.classList.remove('dragging');dgClear();
+  if(cancel||!d.on||!d.tgt)return;
+  const n=nAll.find(x=>x.id===d.id);if(!n)return;
+  const L=nAll.filter(x=>x.g===d.tgt.g&&x.name&&x.id!==n.id).sort(nCmp),i=d.tgt.idx;
+  const prev=L[i-1],next=L[i],pk=prev&&nKeyOf(prev),nk=next&&nKeyOf(next);
+  const key=prev&&next?(pk+nk)/2:prev?pk+1000:next?nk-1000:Date.now();
+  if(n.g===d.tgt.g&&nKeyOf(n)===key)return;
+  n.g=d.tgt.g;n.o=key;
+  try{await nPut(n)}catch(x){toast('移動失敗');return}
+  await nRender();const el=document.querySelector('.gnames li[data-id="'+CSS.escape(d.id)+'"]');
+  if(el){el.classList.add('moved');setTimeout(()=>el.classList.remove('moved'),600)}
+}
+addEventListener('pointerup',e=>dgEnd(e,false));
+addEventListener('pointercancel',e=>dgEnd(e,true));
 $('#ngroups').addEventListener('click',async e=>{
   const li=e.target.closest('li[data-id]');
-  if(li&&nMove){e.preventDefault();nMoveItem(li.dataset.id,nMove);return}
+  if(nDrag&&e.target.closest('.gnames')){e.preventDefault();return}   // 拖曳模式：點標題不動作
   if(li&&li.classList.contains('haslk'))return;   // 有連結：讓 <a> 直接前往
   if(li){navigator.clipboard?.writeText(li.textContent).catch(()=>{});nGroup=+li.dataset.g;await nRender();const c=document.querySelector('.ncard[data-id="'+CSS.escape(li.dataset.id)+'"]');
     if(c){c.scrollIntoView({block:'center'});c.classList.add('hl');setTimeout(()=>c.classList.remove('hl'),1500)}return}
@@ -674,7 +719,9 @@ $('#nlist').addEventListener('click',e=>{
   if(txt){const v=txt.matches('h3')?n.name:txt.matches('.i1')?n.i1:txt.matches('.i2')?n.i2:n.lk;fl(txt);navigator.clipboard?.writeText(v).catch(()=>{});return}
   if(e.target.matches('img')){fl(e.target);nCopyImg(n.img?Promise.resolve(n.img):fetch(n.imgUrl).then(r=>r.blob()));return}
   else if(e.target.closest('[data-ed]'))nOpen(n);
-  else if(e.target.closest('[data-del]')){nDelId=n.id;$('#ncfm').textContent='「'+(n.name||n.i1||'未命名筆記')+'」刪除後無法復原。';$('#ncf').classList.add('show')}
+  else if(e.target.closest('[data-del]'))nAsk('確定刪除？','「'+nTitle(n)+'」刪除後無法復原。','刪除',async()=>{try{await nDel(n.id);if(nClip===n.id)nSetClip('')}catch(e){nErr('刪除失敗')}nRender()});
+  else if(e.target.closest('[data-cp]')){nSetClip(n.id);nRender()}
+  else if(e.target.closest('[data-ps]'))nPasteInto(n);
 });
 // 複製圖片：Safari 只接受 PNG，且要在點擊當下建立 ClipboardItem（內容用 Promise 稍後提供）
 function nToPng(blob){return new Promise((res,rej)=>{const u=URL.createObjectURL(blob),im=new Image();
@@ -688,7 +735,26 @@ $('#nview').addEventListener('click',()=>$('#nview').classList.remove('show'));
 
 // 刪除確認
 $('#ncfn').addEventListener('click',()=>$('#ncf').classList.remove('show'));
-$('#ncfy').addEventListener('click',async()=>{try{await nDel(nDelId)}catch(e){nErr('刪除失敗')}$('#ncf').classList.remove('show');nRender()});
+$('#ncfy').addEventListener('click',()=>{$('#ncf').classList.remove('show');const f=nAskFn;nAskFn=null;f&&f()});
+// 通用確認視窗
+let nAskFn=null;
+function nAsk(t,m,label,fn){$('#ncft').textContent=t;$('#ncfm').textContent=m;$('#ncfy').textContent=label;nAskFn=fn;$('#ncf').classList.add('show')}
+const nTitle=n=>n.name||n.i1||'未命名筆記';
+const nFields=src=>({name:src.name||'',img:src.img||null,imgUrl:src.imgUrl||null,i1:src.i1||'',i2:src.i2||'',lk:src.lk||''});
+async function nClipNote(){if(!nClip)return null;try{const s=await nGetOne(nClip);if(s)return s}catch(e){}nSetClip('');toast('複製的那一筆已不存在');nRender();return null}
+// 貼上到既有的一筆：用複製內容取代（保留位置、群組）
+async function nPasteInto(n){
+  const src=await nClipNote();if(!src)return;
+  nAsk('確定取代？','用「'+nTitle(src)+'」的內容取代「'+nTitle(n)+'」，原本內容會消失。','取代',async()=>{
+    try{await nPut({...n,...nFields(src)})}catch(e){toast('貼上失敗');return}
+    await nRender();const c=document.querySelector('.ncard[data-id="'+CSS.escape(n.id)+'"]');if(c){c.classList.add('hl');setTimeout(()=>c.classList.remove('hl'),1500)}
+  });
+}
+// 新增視窗裡的「貼上」：把複製內容帶入表單
+$('#nedp').addEventListener('click',async()=>{
+  const src=await nClipNote();if(!src)return;const f=nFields(src);
+  $('#nname').value=f.name;$('#ni1').value=f.i1;$('#ni2').value=f.i2;$('#nlk').value=f.lk;nBlob=f.img;nImgUrl=f.imgUrl;nShowImg();
+});
 
 // 編輯視窗
 const nPasteHint='長按這裡選「貼上」圖片<br><small>（電腦：Ctrl+V 或拖曳圖片進來）</small>';
@@ -702,6 +768,7 @@ function nShowImg(){
   $('#nrmimg').hidden=!nBlob&&!nImgUrl;
 }
 function nOpen(n){
+  $('#nedp').hidden=!!n||!nClip;
   nEditId=n?n.id:null;nBlob=n?n.img||null:null;nImgUrl=n?n.imgUrl||null:null;$('#nlkst').textContent='';
   $('#nedt').textContent=n?'編輯筆記':'新增筆記';
   $('#nname').value=n?n.name||'':'';$('#ni1').value=n?n.i1||'':'';$('#ni2').value=n?n.i2||'':'';$('#nlk').value=n?n.lk||'':'';
