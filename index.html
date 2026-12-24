@@ -162,7 +162,7 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--pink);outline-o
 .ncard .ops{display:flex;flex-wrap:wrap;gap:8px;padding:12px 14px;margin-top:auto}
 .ncard .ops>*{flex:1 1 28%}
 .ncard .ops button:disabled{opacity:.4;cursor:default}
-.ncard .ops .cp.on{background:#134e5e;color:#fff;border-color:#134e5e}
+.ncard .ops [data-lkc].on,.ncard .ops .cp.on{background:#134e5e;color:#fff;border-color:#134e5e}
 #nedp{float:right;margin-top:-4px;min-height:40px;padding:0 14px;border-radius:8px;border:1px solid #134e5e;background:#e3f3f5;color:#134e5e;font-weight:600;cursor:pointer}
 .ncard .ops button{flex:1;min-height:44px;border-radius:8px;border:1px solid #cfe3e6;background:#f3f8f9;color:#134e5e;font-weight:600;cursor:pointer}
 .ncard .ops .del{color:#c0284f;border-color:#f0c4cf;background:#fff4f6}
@@ -196,9 +196,9 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--pink);outline-o
       <span style="align-self:center;font-size:14px;color:#a8e0e8">顯示：</span>
       <label><input type="checkbox" data-f="name">名稱</label>
       <label><input type="checkbox" data-f="img">圖片</label>
+      <label><input type="checkbox" data-f="lk">連結</label>
       <label><input type="checkbox" data-f="i1">簡介1</label>
       <label><input type="checkbox" data-f="i2">簡介2</label>
-      <label><input type="checkbox" data-f="lk">連結</label>
     </div>
   </header>
   <div id="nbody">
@@ -214,12 +214,13 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--pink);outline-o
     <div id="npaste" contenteditable="true" spellcheck="false"></div>
     <div class="nimgops">
       <label>選擇圖片／拍照<input type="file" id="nfile" accept="image/*" hidden></label>
+      <button id="npimg">貼上圖片</button>
       <button id="nrmimg">移除圖片</button>
     </div>
-    <label for="ni1">簡介1（一行）</label><input type="text" id="ni1" maxlength="200">
-    <label for="ni2">簡介2（多行）</label><textarea id="ni2"></textarea>
     <label for="nlk">連結（可整段貼上，會自動抓出網址）</label><textarea id="nlk" style="min-height:90px"></textarea>
-    <div class="nimgops"><button id="nlkp">貼上連結</button><span id="nlkst" style="align-self:center;font-size:14px;color:#5b6b70"></span></div>
+    <div class="nimgops"><button id="nlkp">貼上連結</button><button id="nlkc">複製連結</button><span id="nlkst" style="align-self:center;font-size:14px;color:#5b6b70"></span></div>
+    <label for="ni1">簡介1（一行）</label><input type="text" id="ni1" maxlength="200">
+    <label for="ni2">簡介2（多行）</label><textarea id="ni2" style="min-height:90px"></textarea>
     <div class="nrow"><button id="nedc">取消</button><button class="pri" id="neds">儲存</button></div>
   </div></div>
 
@@ -244,6 +245,7 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--pink);outline-o
       <li><b>顯示</b>：上方「顯示」可勾選要看的欄位：名稱、圖片、簡介1、簡介2，全部或部分顯示，設定會記住。</li>
       <li><b>複製</b>：在群組內直接點「標題名稱」「圖片」「簡介1」「簡介2」「連結」任一項，就會複製到剪貼簿（點到的地方會閃一下），再到其他 App 貼上即可。</li>
       <li><b>貼上連結</b>：按連結欄下方的「貼上連結」可把剪貼簿內容放進連結欄（iPhone 會跳出「貼上」，點一下即可）。若「標題名稱」或「圖片」還是空的，會自動嘗試從 YouTube、Google 地圖、Uber Eats 的連結找出標題和第一張圖；找到後仍可手動修改。抓不到時（例如 Google 地圖短網址），請手動輸入。</li>
+      <li><b>連結按鈕</b>：每筆下方的「連結」會把該筆的連結內容（整段）複製到剪貼簿；新增／編輯視窗裡的「複製連結」也一樣。「貼上圖片」可直接把剪貼簿裡的圖片放進來。</li>
       <li><b>連結／前往</b>：在「連結」欄貼上網址，或整段含網址的文字（例如外送推薦訊息）。筆記下方會出現「前往」，按下就開啟那個網址；若手機有對應的 App（如 Uber Eats），可能會直接開 App。</li>
       <li><b>編輯／刪除</b>：每筆筆記下方有「編輯」「刪除」。刪除前會再確認一次，刪除後無法復原。</li>
       <li><b>複製／貼上</b>：按某一筆的「複製」（按鈕會變深色），記下整筆內容：標題名稱、圖片、簡介1、簡介2、連結。<br>・到任何分頁、任何群組的另一筆按「貼上」，確認後會用複製的內容<b>取代</b>那一筆。<br>・或在任何群組按「＋新增」，新增視窗右上角按「貼上」帶入內容再儲存，就是新增一筆副本。<br>・要「移動」到別處：貼上後，回原處把原本那筆刪除即可。</li>
@@ -624,12 +626,12 @@ async function nRender(){
       let h='<article class="ncard" data-id="'+esc(n.id)+'">';
       if(S.name&&n.name)h+='<h3>'+esc(n.name)+'</h3>';
       if(S.img&&(n.img||n.imgUrl)){let u=n.imgUrl;if(n.img){u=URL.createObjectURL(n.img);nUrls.push(u)}h+='<img src="'+esc(u)+'" alt="'+esc(n.name||'圖片')+'" loading="lazy">'}
+      if(S.lk&&n.lk)h+='<p class="lk">'+esc(n.lk)+'</p>';
       if(S.i1&&n.i1)h+='<p class="i1">'+esc(n.i1)+'</p>';
       if(S.i2&&n.i2)h+='<p class="i2">'+esc(n.i2)+'</p>';
-      if(S.lk&&n.lk)h+='<p class="lk">'+esc(n.lk)+'</p>';
       const url=nUrl(n.lk);
       return h+'<div class="ops">'+(url?'<a href="'+esc(url)+'" target="_blank" rel="noopener">前往</a>':'')+'<button data-ed>編輯</button><button class="del" data-del>刪除</button>'
-        +'<button class="cp'+(nClip===n.id?' on':'')+'" data-cp>'+(nClip===n.id?'已複製':'複製')+'</button><button data-ps'+(nClip&&nClip!==n.id?'':' disabled')+'>貼上</button></div></article>'}).join('')
+        +'<button class="cp'+(nClip===n.id?' on':'')+'" data-cp>'+(nClip===n.id?'已複製':'複製')+'</button><button data-ps'+(nClip&&nClip!==n.id?'':' disabled')+'>貼上</button><button data-lkc'+(n.lk?'':' disabled')+'>連結</button></div></article>'}).join('')
       :'<p class="nempty">這個群組還沒有筆記，按右上「＋新增」開始。</p>';
   }
 }
@@ -749,6 +751,7 @@ $('#nlist').addEventListener('click',e=>{
   else if(e.target.closest('[data-del]'))nAsk('確定刪除？','「'+nTitle(n)+'」刪除後無法復原。','刪除',async()=>{try{await nDel(n.id);if(nClip===n.id)nSetClip('')}catch(e){nErr('刪除失敗')}nRender()});
   else if(e.target.closest('[data-cp]')){nSetClip(n.id);nRender()}
   else if(e.target.closest('[data-ps]'))nPasteInto(n);
+  else if(e.target.closest('[data-lkc]')){const b=e.target.closest('[data-lkc]');navigator.clipboard?.writeText(n.lk||'').catch(()=>{});b.classList.add('on');setTimeout(()=>b.classList.remove('on'),400)}
 });
 // 複製圖片：Safari 只接受 PNG，且要在點擊當下建立 ClipboardItem（內容用 Promise 稍後提供）
 function nToPng(blob){return new Promise((res,rej)=>{const u=URL.createObjectURL(blob),im=new Image();
@@ -796,7 +799,7 @@ function nShowImg(){
 }
 function nOpen(n){
   $('#nedp').hidden=!!n||!nClip;
-  nEditId=n?n.id:null;nBlob=n?n.img||null:null;nImgUrl=n?n.imgUrl||null:null;$('#nlkst').textContent='';
+  nEditId=n?n.id:null;nBlob=n?n.img||null:null;nImgUrl=n?n.imgUrl||null:null;$('#nlkst').textContent='';nLastLk='';
   $('#nedt').textContent=n?'編輯筆記':'新增筆記';
   $('#nname').value=n?n.name||'':'';$('#ni1').value=n?n.i1||'':'';$('#ni2').value=n?n.i2||'':'';$('#nlk').value=n?n.lk||'':'';
   nShowImg();$('#ned').classList.add('show');
@@ -835,12 +838,32 @@ function nLocalTitle(t,u){
   if(/google\.|goo\.gl/i.test(u)&&before)return before.split(/\n/).map(x=>x.trim()).filter(Boolean)[0]||'';
   return '';
 }
-async function nLookup(){
+// 去掉標題後面的網站名稱
+const nClean=t=>(t||'').replace(/\s*[-·|｜–—]\s*(Google\s*(地圖|Maps)|YouTube|Uber\s*Eats)\s*$/i,'').trim();
+// microlink：同一網址的結果存起來（7 天），重複貼上不再消耗免費次數；並回報失敗原因
+const MLK='imgNotes.ml';
+async function nMicro(u){
+  let cache={};try{cache=JSON.parse(localStorage.getItem(MLK))||{}}catch(e){}
+  const c=cache[u];if(c&&Date.now()-c.at<7*864e5&&(c.title||c.image))return {title:c.title,image:c.image,why:''};
+  let res;
+  try{const ctl=new AbortController(),tm=setTimeout(()=>ctl.abort(),10000);
+    res=await fetch('https://api.microlink.io/?url='+encodeURIComponent(u),{signal:ctl.signal});clearTimeout(tm)}
+  catch(e){return {title:'',image:'',why:'連不到自動抓圖服務（網路或服務暫時無法使用）'}}
+  if(res.status===429)return {title:'',image:'',why:'今天的免費自動抓圖次數已用完，明天會恢復；可先手動加圖片'};
+  let j=null;try{j=await res.json()}catch(e){}
+  if(!res.ok||!j||j.status!=='success'||!j.data)return {title:'',image:'',why:'自動抓圖服務沒有回應這個網址（'+res.status+'）'};
+  const r={title:j.data.title||'',image:(j.data.image&&j.data.image.url)||''};
+  if(r.title||r.image){cache[u]={...r,at:Date.now()};const k=Object.keys(cache);if(k.length>200)delete cache[k[0]];try{localStorage.setItem(MLK,JSON.stringify(cache))}catch(e){}}
+  return {...r,why:r.image?'':'這個網址沒有提供預覽圖'};
+}
+let nLastLk='';
+async function nLookup(force){
   const t=$('#nlk').value,u=nUrl(t);if(!u)return;
+  if(force!==true&&t===nLastLk)return;nLastLk=t;   // 同樣內容不重複查詢（省免費次數）
   const needName=!$('#nname').value.trim(),needImg=!nBlob&&!nImgUrl;
   if(!needName&&!needImg)return;
   nSt('讀取連結資訊中…');
-  let title=nLocalTitle(t,u),image='';
+  let title=nLocalTitle(t,u),image='',why='';
   const enc=encodeURIComponent,yt=nYt(u);
   if(yt){
     image='https://i.ytimg.com/vi/'+yt+'/hqdefault.jpg';
@@ -848,23 +871,36 @@ async function nLookup(){
       .catch(()=>nJson('https://noembed.com/embed?url='+enc(u)).then(j=>j.title)).catch(()=>'')||'';
   }
   if((needName&&!title)||(needImg&&!image)){
-    const j=await nJson('https://api.microlink.io/?url='+enc(u)).catch(()=>null);
-    if(j&&j.status==='success'&&j.data){title=title||j.data.title||'';image=image||(j.data.image&&j.data.image.url)||''}
+    const r=await nMicro(u);why=r.why;
+    title=title||r.title;image=image||r.image;
   }
   const got=[];
-  if(needName&&title&&!$('#nname').value.trim()){$('#nname').value=title.trim();got.push('名稱')}
+  title=nClean(title);
+  if(needName&&title&&!$('#nname').value.trim()){$('#nname').value=title;got.push('名稱')}
   if(needImg&&image&&!nBlob&&!nImgUrl){
     try{const b=await fetch(image).then(r=>{if(!r.ok)throw 0;return r.blob()});nBlob=await nShrink(b)}catch(e){nImgUrl=image}
     nShowImg();got.push('圖片');
   }
-  nSt(got.length?'已自動帶入：'+got.join('、')+'（可修改）':'找不到標題或圖片，請手動輸入');
+  const miss=[needName&&!got.includes('名稱')?'名稱':'',needImg&&!got.includes('圖片')?'圖片':''].filter(Boolean);
+  nSt((got.length?'已自動帶入：'+got.join('、')+'（可修改）。':'')+(miss.length?'沒抓到'+miss.join('、')+(why?'：'+why:'，請手動輸入'):''));
 }
 $('#nlkp').addEventListener('click',async()=>{
-  try{const t=await navigator.clipboard.readText();if(!t){nSt('剪貼簿是空的');return}$('#nlk').value=t.trim();nLookup()}
+  try{const t=await navigator.clipboard.readText();if(!t){nSt('剪貼簿是空的');return}$('#nlk').value=t.trim();nLookup(true)}
   catch(e){nSt('無法讀取剪貼簿，請長按連結欄選「貼上」')}
 });
 $('#nlk').addEventListener('paste',()=>setTimeout(nLookup,50));
 $('#nlk').addEventListener('change',nLookup);
+
+// 貼上圖片：讀剪貼簿裡的圖片（iPhone 會跳出「貼上」，點一下即可）
+$('#npimg').addEventListener('click',async()=>{
+  try{
+    const items=await navigator.clipboard.read();
+    for(const it of items){const t=it.types.find(x=>x.startsWith('image/'));if(t){const b=await it.getType(t);nTake(new File([b],'paste',{type:t}));return}}
+    toast('剪貼簿裡沒有圖片');
+  }catch(e){toast('無法讀取剪貼簿，請長按虛線框選「貼上」')}
+});
+// 複製連結：把連結欄內容複製到剪貼簿
+$('#nlkc').addEventListener('click',()=>{const v=$('#nlk').value;if(!v){nSt('連結欄是空的');return}const b=$('#nlkc');b.style.background='#134e5e';b.style.color='#fff';setTimeout(()=>{b.style.background='';b.style.color=''},400);navigator.clipboard?.writeText(v).catch(()=>nSt('無法複製'))});
 
 $('#nfile').addEventListener('change',e=>{nTake(e.target.files[0]);e.target.value=''});
 const pasteFile=e=>{const it=[...(e.clipboardData?.items||[])].find(i=>i.type.startsWith('image/'));return it?it.getAsFile():null};
